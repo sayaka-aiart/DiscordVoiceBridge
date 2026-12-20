@@ -142,6 +142,16 @@ test(
     await page.getByText("読取待ち").waitFor();
     assert.equal(await page.locator(".row select").first().inputValue(), "16");
     assert.equal(await page.locator("input").count(), 8);
+    const auto = page.locator(".auto").first();
+    await page.locator(".db").first().getByText("-29 dBFS").waitFor();
+    await auto.click();
+    await page.getByText("自動調整 ON").waitFor();
+    await page
+      .locator(".gain")
+      .first()
+      .getByText(/補正 \+/)
+      .waitFor();
+    assert.equal(await page.locator(".auto").nth(1).isDisabled(), true);
     await page.screenshot({ path: "target/demo.png", fullPage: true });
     await page.locator("input").first().uncheck();
     await page.getByText("8 人 / 出力 0 本").waitFor();
@@ -273,4 +283,117 @@ test("post the local settings link once on voice readiness, skipping stale conne
   }).emit("ready");
   await sleep(0);
   assert.match(errors[0], /メッセージを送信/);
+});
+
+test("Discord controls belong to one call and enforce caller membership", async () => {
+  const { announceOnJoin } = require("./commands");
+  const vc = new EventEmitter();
+  let sent,
+    connected = vc,
+    room = "other";
+  announceOnJoin(
+    vc,
+    {
+      send: async (payload) => {
+        sent = payload;
+      },
+    },
+    "http://127.0.0.1:47831",
+    () => true,
+    assert.fail,
+  );
+  vc.emit("ready");
+  const [link, list, leave] = sent.components[0].toJSON().components;
+  assert.equal(link.url, "http://127.0.0.1:47831");
+  const bridge = {
+    connection: () => connected,
+    current: () => "call",
+    people: () => [{ id: "123", name: "ゲスト" }],
+    leave: () => {
+      connected = null;
+    },
+  };
+  const press = (button) =>
+    handle(
+      {
+        isButton: () => true,
+        inCachedGuild: () => true,
+        channelId: "call",
+        customId: button.custom_id,
+        user: { id: "u" },
+        guild: { voiceStates: { cache: { get: () => ({ channelId: room }) } } },
+        reply: (r) => {
+          assert.equal(r.flags, MessageFlags.Ephemeral);
+          return r.content;
+        },
+      },
+      bridge,
+    );
+  assert.match(await press(leave), /同じ/);
+  assert.equal(connected, vc);
+  room = "call";
+  assert.match(await press(list), /ゲスト.*123/);
+  assert.match(await press(leave), /退出/);
+  assert.equal(connected, null);
+  connected = new EventEmitter();
+  assert.match(await press(leave), /終了/);
+  assert.ok(connected);
+});
+
+test("stereo peak and independent auto gain, silence, limiting and exact bypass", () => {
+  const { Levels } = require("./levels");
+  const a = new Levels(),
+    b = new Levels();
+  const block = (value) => {
+    const buf = Buffer.alloc(3840);
+    for (let i = 0; i < 3840; i += 4) {
+      buf.writeInt16LE(value, i);
+      buf.writeInt16LE(-value, i + 2);
+    }
+    return buf;
+  };
+  const raw = block(800);
+  a.process(raw, 10);
+  assert.deepEqual(raw, block(800));
+  assert.equal(a.snapshot(10).level, -32);
+  assert.equal(a.snapshot(1200).level, -60);
+  a.setAuto(true);
+  b.setAuto(true);
+  for (let i = 0; i < 180; i++) {
+    a.process(block(800), i * 20);
+    b.process(block(12000), i * 20);
+  }
+  assert.ok(a.snapshot(3600).gainDb >= 11.8);
+  assert.ok(b.snapshot(3600).gainDb <= -11);
+  const burst = block(32767);
+  a.process(burst, 3600);
+  assert.ok(burst.readInt16LE(0) <= 29204);
+  assert.equal(burst.readInt16LE(0), -burst.readInt16LE(2));
+  for (let i = 0; i < 120; i++) a.process(block(12), 3620 + i * 20);
+  assert.equal(Math.abs(a.snapshot(6100).gainDb), 0);
+  a.setAuto(false);
+  a.process(raw);
+  assert.deepEqual(raw, block(800));
+});
+
+test("retain plain URL and both actions if Discord rejects a link button", async () => {
+  const vc = new EventEmitter();
+  const attempts = [];
+  require("./commands").announceOnJoin(
+    vc,
+    {
+      send: async (payload) => {
+        attempts.push(payload.components[0].toJSON().components.length);
+        if (attempts.length === 1)
+          throw Object.assign(Error("invalid button"), { code: 50035 });
+        assert.match(payload.content, /127\.0\.0\.1:47831/);
+      },
+    },
+    "http://127.0.0.1:47831",
+    () => true,
+    assert.fail,
+  );
+  vc.emit("ready");
+  await sleep(0);
+  assert.deepEqual(attempts, [3, 2]);
 });

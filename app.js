@@ -143,6 +143,7 @@ if (!demo)
   commands.install(
     client,
     {
+      people,
       current: () => selected,
       connection: () => connection,
       ready,
@@ -171,17 +172,23 @@ function state() {
         ...p,
         slot: r?.slot,
         status: r?.status,
-        speaking: r && Date.now() - r.last < 350,
+        ...r?.levels.snapshot(),
       };
     }),
   };
 }
-function change({ action, id, slot, room }) {
+function change({ action, id, slot, room, enabled }) {
   message = "";
   if (action === "leave") return leave();
   if (action === "join") return join(id);
-  if (action !== "route" || room !== selected || !ready())
-    throw Error("接続を確認してください");
+  if (room !== selected || !ready()) throw Error("接続を確認してください");
+  if (action === "auto") {
+    const route = routes.active.get(id);
+    if (!route || route.slot !== slot || typeof enabled !== "boolean")
+      throw Error("出力中の枠を確認してください");
+    return route.levels.setAuto(enabled);
+  }
+  if (action !== "route") throw Error("操作を確認してください");
   if (slot === 0) return routes.stop(id);
   const person = people().find((p) => p.id === id);
   if (!person) throw Error("参加者が見つかりません");

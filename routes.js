@@ -1,3 +1,4 @@
+const { Levels } = require("./levels");
 const { spawn } = require("node:child_process");
 const { createInterface } = require("node:readline");
 const Opus = require("opusscript");
@@ -38,7 +39,7 @@ class Routes {
         VTC_LINK_BASE: process.env.VTC_LINK_BASE || "Vcolla",
       },
     });
-    const route = { child, slot, status: "準備中", last: 0 };
+    const route = { child, slot, status: "準備中", levels: new Levels() };
     this.active.set(id, route);
     const current = () => this.active.get(id) === route;
     const fail = (message) => {
@@ -68,13 +69,8 @@ class Routes {
         child.stdin.writableLength > 19200
       )
         return;
+      route.levels.process(pcm);
       child.stdin.write(pcm);
-      for (let i = 0; i < pcm.length; i += 8) {
-        if (Math.abs(pcm.readInt16LE(i)) > 100) {
-          route.last = Date.now();
-          break;
-        }
-      }
     };
     createInterface({ input: child.stdout }).on("line", (line) => {
       if (!current()) return;

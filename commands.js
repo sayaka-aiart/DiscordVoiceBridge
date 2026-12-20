@@ -1,4 +1,10 @@
+const sessions = new WeakMap();
+const { randomUUID } = require("node:crypto");
 const {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  escapeMarkdown,
   ApplicationCommandType,
   ChannelType,
   Events,
@@ -34,6 +40,48 @@ async function register(guild) {
 }
 
 async function handle(interaction, bridge) {
+  if (interaction.isButton?.() && interaction.inCachedGuild()) {
+    const match = /^bridge:(list|leave):([a-f0-9-]+)$/.exec(
+      interaction.customId,
+    );
+    if (!match) return;
+    const reply = (content) =>
+      interaction.reply({
+        content,
+        flags: MessageFlags.Ephemeral,
+        allowedMentions: { parse: [] },
+      });
+    if (
+      sessions.get(bridge.connection()) !== match[2] ||
+      interaction.channelId !== bridge.current()
+    )
+      return reply(
+        "この通話は終了しました。最新の参加メッセージを使ってください。",
+      );
+    if (
+      interaction.guild.voiceStates.cache.get(interaction.user.id)
+        ?.channelId !== bridge.current()
+    )
+      return reply("同じボイスチャンネルに参加している人だけが操作できます。");
+    if (match[1] === "leave") {
+      bridge.leave();
+      return reply("全員の音声出力を停止し、Bot が退出しました。");
+    }
+    const members = bridge.people();
+    const lines = ["参加者 " + members.length + " 人"];
+    for (const [index, person] of members.entries()) {
+      const line =
+        escapeMarkdown(person.name.replace(/[\r\n]/g, " ")) +
+        "  ·  " +
+        person.id;
+      if (lines.join("\n").length + line.length > 1900) {
+        lines.push("ほか " + (members.length - index) + " 人");
+        break;
+      }
+      lines.push(line);
+    }
+    return reply(lines.join("\n"));
+  }
   if (
     !interaction.isChatInputCommand() ||
     !interaction.inCachedGuild() ||
@@ -97,13 +145,37 @@ function announceOnJoin(vc, channel, url, isCurrent, report) {
   vc.once(VoiceConnectionStatus.Ready, async () => {
     if (!isCurrent()) return;
     try {
-      await channel.send({
+      const session = randomUUID();
+      sessions.set(vc, session);
+      const buttons = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setLabel("設定画面を開く")
+          .setStyle(ButtonStyle.Link)
+          .setURL(url),
+        new ButtonBuilder()
+          .setLabel("参加者一覧")
+          .setStyle(ButtonStyle.Secondary)
+          .setCustomId("bridge:list:" + session),
+        new ButtonBuilder()
+          .setLabel("Botを退出")
+          .setStyle(ButtonStyle.Danger)
+          .setCustomId("bridge:leave:" + session),
+      );
+      const payload = {
         content:
           "🎙️ Voice Bridge が参加しました。\n音声出力の設定はこちら → " +
           url +
           "\nBot を起動した PC で開いてください。",
         allowedMentions: { parse: [] },
-      });
+      };
+      try {
+        await channel.send({ ...payload, components: [buttons] });
+      } catch (error) {
+        // If the local link is rejected as a button, retain the plain URL.
+        if (error.code !== 50035 || !isCurrent()) throw error;
+        buttons.setComponents(...buttons.components.slice(1));
+        await channel.send({ ...payload, components: [buttons] });
+      }
     } catch {
       if (isCurrent())
         report(
