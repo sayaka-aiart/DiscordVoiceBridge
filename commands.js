@@ -93,4 +93,23 @@ function install(client, bridge, report) {
     ),
   );
 }
-module.exports = { install, register, handle };
+function announceOnJoin(vc, channel, url, isCurrent, report) {
+  vc.once(VoiceConnectionStatus.Ready, async () => {
+    if (!isCurrent()) return;
+    try {
+      await channel.send({
+        content:
+          "🎙️ Voice Bridge が参加しました。\n音声出力の設定はこちら → " +
+          url +
+          "\nBot を起動した PC で開いてください。",
+        allowedMentions: { parse: [] },
+      });
+    } catch {
+      if (isCurrent())
+        report(
+          "設定URLを投稿できませんでした。音声チャンネルで Bot の「メッセージを送信」権限を確認してください。",
+        );
+    }
+  });
+}
+module.exports = { install, register, handle, announceOnJoin };

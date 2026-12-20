@@ -10,13 +10,15 @@ Windows の同じ PC 内で、Discord の通常のボイスチャンネルから
 
 ## Discord で使う
 
-1. [Discord Developer Portal](https://discord.com/developers/applications) でアプリを作り、Bot のトークンを取得します。Installation の Guild Install で bot を選び、対象サーバーに追加します。対象チャンネルで「チャンネルを見る」「接続」を許可します。[Discord の手順](https://docs.discord.com/developers/quick-start/getting-started)
+1. [Discord Developer Portal](https://discord.com/developers/applications) でアプリを作り、Bot のトークンを取得します。Installation の Guild Install で bot を選び、対象サーバーに追加します。対象チャンネルで「チャンネルを見る」「接続」「メッセージを送信」を許可します。[Discord の手順](https://docs.discord.com/developers/quick-start/getting-started)
 2. `start.cmd` を開きます。初回はメモ帳で `.env` が開きます。`DISCORD_BOT_TOKEN=` の右に Bot トークンを貼り、保存して閉じます。ログインできなければ保存後に再起動します。個人アカウントのトークンは使いません。`.env` は平文なので共有しないでください。Git の対象外です。
 3. http://127.0.0.1:47831 でチャンネルを選び、参加します。音声を何に使うか参加者に説明し、同意を得た人だけをチェックします。同名の人は ID で区別できます。チェックを外すと枠を変更できます。
 4. OBS でデモと同様に枠を合わせます。緑のランプは音声入力です。「読取待ち」の場合は枠番号とソースの表示状態を確認してください。「読取中」は読み手の存在を示します。OBS の音量メーターも確認してください。Discord の再生音がデスクトップ音声にも入っていると二重になります。
 5. チェック解除、本人の退出、Bot の退出で対象の出力を終了します。再参加時は再選択します。ブラウザを閉じても動作は続きます。停止はコンソールで Ctrl+C です。
 
 選べる共有メモリ枠は 1〜16 です。既にブイコラなどが使用中の枠はエラーになります。空き枠を選び直してください。OBS 側は人物ではなく枠番号を追うため、同じ枠を別の人に再割り当てすると音声も切り替わります。
+
+Bot が接続に成功すると、参加先の音声チャンネルのチャットに設定用 URL（既定は http://127.0.0.1:47831 ）を1回投稿します。ブラウザから参加した場合も同じです。リンクは Bot を起動した PC で開いてください。投稿できない場合も音声接続は続き、操作画面に警告が出ます。
 
 ## Discord から呼び出す
 

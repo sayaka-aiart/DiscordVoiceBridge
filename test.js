@@ -239,3 +239,38 @@ test("voice commands respect caller channel, connection readiness and leave", as
   assert.match(await failed, /参加できません/);
   assert.equal(active, "");
 });
+
+test("post the local settings link once on voice readiness, skipping stale connections", async () => {
+  const { announceOnJoin } = require("./commands");
+  const sent = [],
+    errors = [];
+  const url = "http://127.0.0.1:47831";
+  const channel = { send: async (payload) => sent.push(payload) };
+  const attach = (target, current = true) => {
+    const vc = new EventEmitter();
+    announceOnJoin(
+      vc,
+      target,
+      url,
+      () => current,
+      (e) => errors.push(e),
+    );
+    return vc;
+  };
+  attach(channel, false).emit("ready");
+  const vc = attach(channel);
+  assert.equal(sent.length, 0);
+  vc.emit("ready");
+  vc.emit("ready");
+  assert.equal(sent.length, 1);
+  assert.ok(sent[0].content.includes(url));
+  assert.deepEqual(sent[0].allowedMentions.parse, []);
+  assert.deepEqual(errors, []);
+  attach({
+    send: async () => {
+      throw Error("missing permissions");
+    },
+  }).emit("ready");
+  await sleep(0);
+  assert.match(errors[0], /メッセージを送信/);
+});

@@ -11,6 +11,7 @@ const {
   VoiceConnectionStatus: Status,
 } = require("@discordjs/voice");
 const { Routes } = require("./routes");
+const commands = require("./commands");
 const demo = process.argv.includes("--demo");
 const html = readFileSync(__dirname + "/index.html");
 const host = "127.0.0.1:" + (Number(process.env.BRIDGE_PORT) || 47831);
@@ -78,6 +79,16 @@ function join(id) {
   selected = id;
   connection = vc;
   status = "接続中";
+  commands.announceOnJoin(
+    vc,
+    c,
+    "http://" + host,
+    () => connection === vc,
+    (error) => {
+      message = error;
+      console.warn(error);
+    },
+  );
   const failed = () => {
     if (connection === vc) {
       leave();
@@ -129,7 +140,7 @@ client.on(Events.ShardDisconnect, () => {
   if (selected) leave();
 });
 if (!demo)
-  require("./commands").install(
+  commands.install(
     client,
     {
       current: () => selected,
