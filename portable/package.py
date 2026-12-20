@@ -72,6 +72,7 @@ subprocess.run([csc,"/nologo","/codepage:65001","/win32icon:"+str(icon),"/target
                 "/reference:System.Security.dll","/out:"+str(stage/"DiscordVoiceBridge.exe"),
                 root/"portable/Launcher.cs",root/"portable/Artwork.cs"],check=True)
 shutil.copyfile("portable/使い方.html",stage/"使い方.html")
+shutil.copyfile("LICENSE",stage/"LICENSE")
 shutil.copyfile("API.md",stage/"API.md")
 (stage/"examples").mkdir()
 shutil.copyfile("examples/receive.js",stage/"examples/receive.js")

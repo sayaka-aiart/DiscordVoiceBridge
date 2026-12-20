@@ -98,6 +98,12 @@ Windows x64、Node.js 24.22.1、Rust 1.93.1 MSVC で確認しました。新規�
 - Edge でデモへの参加、枠指定、出力と解除、退出を検査します。
 - Discord 実通話、DAVE セッション、OBS 実機、16人同時の負荷は未検証です。[discord.js の音声受信に関する注意](https://discord.js.org/docs/packages/voice/main) も参照してください。
 
+## ライセンス
+
+Discord Voice Bridge 本体には [Apache License 2.0](LICENSE) を適用します。
+
+同梱する第三者のライブラリには、それぞれのライセンスが適用されます。ポータブル版では展開先の `LICENSE` に本体のライセンス全文、`app/notices/` に依存ライブラリの一覧と関連する表示、`app/node_modules/` に各 npm パッケージの同梱ファイルがあります。
+
 vendor/vtc-obs-link は VTcollab の b57aee5c0900f26c47de6f62f86dd65d764e8362 から同梱した Apache-2.0 ライブラリです。[ライセンス](vendor/vtc-obs-link/LICENSE) を保持しています。
 
 

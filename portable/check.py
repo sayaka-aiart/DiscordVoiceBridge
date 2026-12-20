@@ -16,6 +16,8 @@ with zipfile.ZipFile(archive) as z:
     assert not any(Path(name).name.startswith(".env") or name.endswith(".dpapi") for name in z.namelist())
     z.extractall(check.parent)
 assert (check/"使い方.html").is_file()
+assert (check/"LICENSE").read_bytes() == (root/"LICENSE").read_bytes()
+assert (check/"app/notices/vtc-obs-link.txt").read_bytes() == (root/"vendor/vtc-obs-link/LICENSE").read_bytes()
 win=Path(os.environ["WINDIR"])
 csc=win/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 subprocess.run([csc,"/nologo","/codepage:65001","/reference:System.Security.dll",
