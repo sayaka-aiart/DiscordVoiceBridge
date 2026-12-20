@@ -5,3 +5,5 @@ target/
 *.pcm
 *.wav
 *.log
+dist/
+*.dpapi

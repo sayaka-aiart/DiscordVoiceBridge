@@ -5,3 +5,15 @@ edition = "2024"
 
 [dependencies]
 vtc-obs-link = { path = "vendor/vtc-obs-link" }
+
+[lib]
+name = "bridge_output"
+crate-type = ["cdylib"]
+
+[dependencies.napi]
+version = "3.17.0"
+default-features = false
+features = ["napi8","dyn-symbols"]
+
+[dependencies.napi-derive]
+version = "3.8.0"

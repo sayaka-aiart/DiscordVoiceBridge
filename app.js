@@ -230,21 +230,27 @@ const server = http.createServer(async (req, res) => {
 });
 server.listen(Number(host.split(":")[1]), "127.0.0.1", () => {
   console.log("http://" + host);
+  const token = process.env.DISCORD_BOT_TOKEN;
+  delete process.env.DISCORD_BOT_TOKEN;
   if (process.argv.includes("--open"))
     require("node:child_process").spawn("explorer.exe", ["http://" + host], {
       windowsHide: true,
     });
   if (!demo) {
-    if (!process.env.DISCORD_BOT_TOKEN)
-      status = ".env に Bot トークンを設定して再起動してください";
+    if (!token) status = ".env に Bot トークンを設定して再起動してください";
     else
-      client.login(process.env.DISCORD_BOT_TOKEN).catch(() => {
+      client.login(token).catch(() => {
         status = "ログイン失敗 • トークンと接続を確認してください";
       });
   }
 });
-process.on("SIGINT", () => {
+function shutdown() {
   leave();
   client.destroy();
   process.exit();
-});
+}
+process.on("SIGINT", shutdown);
+if (process.argv.includes("--portable")) {
+  process.stdin.once("end", shutdown);
+  process.stdin.resume();
+}

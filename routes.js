@@ -4,9 +4,14 @@ const { createInterface } = require("node:readline");
 const Opus = require("opusscript");
 const exe = require("node:path").join(
   __dirname,
-  "target/release/voice-link.exe",
+  process.argv.includes("--portable")
+    ? "voice-link.exe"
+    : "target/release/voice-link.exe",
 );
 
+const NativeOutput = process.argv.includes("--portable")
+  ? require("./voice-link.node").Output
+  : null;
 class Routes {
   active = new Map();
   constructor(report) {
@@ -17,7 +22,7 @@ class Routes {
     if (!route) return;
     this.active.delete(id);
     route.cleanup?.();
-    route.child.stdin.end();
+    route.close?.();
   }
   clear() {
     for (const id of this.active.keys()) this.stop(id);
@@ -32,14 +37,7 @@ class Routes {
       [...this.active.values()].some((r) => r.slot === slot)
     )
       throw Error("空いている枠を選んでください");
-    const child = spawn(exe, ["write", String(slot), name], {
-      windowsHide: true,
-      env: {
-        SystemRoot: process.env.SystemRoot,
-        VTC_LINK_BASE: process.env.VTC_LINK_BASE || "Vcolla",
-      },
-    });
-    const route = { child, slot, status: "準備中", levels: new Levels() };
+    const route = { slot, status: "準備中", levels: new Levels() };
     this.active.set(id, route);
     const current = () => this.active.get(id) === route;
     const fail = (message) => {
@@ -47,37 +45,13 @@ class Routes {
       this.stop(id);
       this.report(name + " / 枠 " + slot + " • " + message);
     };
-    let detail = "";
-    child.stderr.on("data", (d) => {
-      detail += d;
-    });
-    child.on("error", () =>
-      fail("voice-link.exe を起動できません。npm run build を確認してください"),
-    );
-    child.stdin.on("error", () => {});
-    child.on("close", () =>
-      fail(
-        detail.includes("Busy")
-          ? "他のアプリが使用中です"
-          : "出力を停止しました " + detail.trim(),
-      ),
-    );
     const send = (pcm) => {
-      if (
-        !current() ||
-        child.stdin.destroyed ||
-        child.stdin.writableLength > 19200
-      )
-        return;
-      route.levels.process(pcm);
-      child.stdin.write(pcm);
-    };
-    createInterface({ input: child.stdout }).on("line", (line) => {
       if (!current()) return;
-      if (line !== "ready") {
-        route.status = line === "reading" ? "読取中" : "読取待ち";
-        return;
-      }
+      route.levels.process(pcm);
+      route.write(pcm);
+    };
+    const subscribe = () => {
+      if (!current()) return;
       if (!receiver) {
         let index = 0;
         const timer = setInterval(() => {
@@ -116,6 +90,65 @@ class Routes {
       } catch {
         fail("受信を開始できません");
       }
+    };
+    if (NativeOutput) {
+      try {
+        const output = new NativeOutput(
+          process.env.VTC_LINK_BASE || "Vcolla",
+          slot,
+          name,
+        );
+        route.write = (pcm) => output.write(pcm);
+        const update = () => {
+          route.status = output.wanted() ? "読取中" : "読取待ち";
+        };
+        const monitor = setInterval(update, 125);
+        route.close = () => {
+          clearInterval(monitor);
+          output.close();
+        };
+        update();
+        subscribe();
+      } catch (err) {
+        fail(
+          err.message.includes("Busy")
+            ? "他のアプリが使用中です"
+            : "音声出力を開始できませんでした",
+        );
+      }
+      return;
+    }
+    const child = spawn(exe, ["write", String(slot), name], {
+      windowsHide: true,
+      env: {
+        SystemRoot: process.env.SystemRoot,
+        VTC_LINK_BASE: process.env.VTC_LINK_BASE || "Vcolla",
+      },
+    });
+    let detail = "";
+    child.stderr.on("data", (d) => {
+      detail += d;
+    });
+    child.on("error", () =>
+      fail("voice-link.exe を起動できません。npm run build を確認してください"),
+    );
+    child.stdin.on("error", () => {});
+    child.on("close", () =>
+      fail(
+        detail.includes("Busy")
+          ? "他のアプリが使用中です"
+          : "出力を停止しました " + detail.trim(),
+      ),
+    );
+    route.close = () => child.stdin.end();
+    route.write = (pcm) => {
+      if (!child.stdin.destroyed && child.stdin.writableLength <= 19200)
+        child.stdin.write(pcm);
+    };
+    createInterface({ input: child.stdout }).on("line", (line) => {
+      if (!current()) return;
+      if (line === "ready") subscribe();
+      else route.status = line === "reading" ? "読取中" : "読取待ち";
     });
   }
 }

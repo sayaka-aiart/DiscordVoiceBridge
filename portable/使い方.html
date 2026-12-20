@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Discord Voice Bridge ｜ 初回設定ガイド</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#1b2c40;font:16px/1.85 "Yu Gothic UI",Meiryo,sans-serif}
+main{max-width:900px;margin:auto;padding:24px 16px 60px}header,section{padding:24px clamp(18px,4vw,44px);border-radius:16px;margin-bottom:16px;background:white;border:1px solid #dbe3ef}
+header{background:#152334;color:#fff}h1,h2,h3{line-height:1.45;margin:0 0 12px}h1{font-size:30px}h2{font-size:23px}h3{font-size:17px;margin-top:18px}small,header a{color:#82edd0}a{color:#006396;text-underline-offset:3px}a,code{overflow-wrap:anywhere}nav{display:flex;flex-wrap:wrap;gap:6px 20px}li+li{margin-top:8px}ol,ul{padding-left:1.45em}code{font-size:.95em;background:#eaf1f8;padding:2px 5px;border-radius:4px}b{color:#126557}aside{background:#fff5db;padding:12px 16px;border-left:4px solid #db9215}table{width:100%;border-collapse:collapse}td,th{text-align:left;vertical-align:top;border-bottom:1px solid #dde6ef;padding:8px}tr:last-child td{border:0}th{background:#edf3f8}dt{font-weight:bold}dd{margin:0 0 16px}p:last-child{margin-bottom:0}
+@media print{body{background:white;font-size:11pt}header,header a,small{background:white;color:#111}section,header{border:0;padding:8px}nav{display:none}li,h2,h3,tr,aside{break-inside:avoid}h2,h3{break-after:avoid}}
+</style>
+<main>
+<header><small>WINDOWS x64　／　ポータブル版 1.0.0</small>
+<h1>Discord Voice Bridge　初回設定ガイド</h1>
+<p>Discordの通話から、選んだ参加者の声を1人ずつOBSに送ります。まずデモで音を確認し、その後に自分のBotを用意しましょう。</p>
+<nav><a href="#open">起動</a><a href="#create">アプリ作成</a><a href="#token">トークン取得</a><a href="#invite">招待</a><a href="#obs">通話とOBS</a><a href="#help">困ったとき</a></nav></header>
+<section id="open"><h2>01　ZIPを展開して試す</h2>
+<ol><li>Windows 10 / 11 の64ビット版で、ZIPを右クリックし「すべて展開」を選びます。書き込み可能な場所に置いてください。</li>
+<li>展開先の <code>DiscordVoiceBridge.exe</code> を開きます。隣の <code>app</code> フォルダーとこの説明書は一緒に置いてください。Node.js、Rust、npmのインストールやビルドは不要です。起動画面はWindowsの.NET Framework 4.8を利用します。</li>
+<li>トークンを空欄にしたまま「デモを試す」をクリックします。ブラウザで「テストルーム」を選び「参加する」を押すと、テスト音が8件並びます。配信や録画を停止し、小音量で1人だけチェックしてメーターを確認します。OBSの受け方は<a href="#obs">手順05</a>を参照してください。</li>
+<li>デモを終えるには、タスクバーの通知領域（隠れている場合は「∧」）で Discord Voice Bridge を右クリックし「起動ウィンドウ」→「停止」。ブラウザを閉じるだけでは動作が続きます。</li></ol>
+<p>Discordと接続するときはインターネット接続、Discordアカウント、Botを招待できるサーバーが必要です。権限がなければ管理者に手順04の招待リンクを渡します。トークンは渡しません。</p></section>
+<section id="create"><h2>02　Discordで専用アプリを作る</h2>
+<ol><li>ブラウザで <a href="https://discord.com/developers/applications">Discord開発者ポータルのアプリケーション一覧</a> を開きます。ログイン画面が出たら「Log In」から自分のDiscordアカウントにログインします。</li>
+<li>「アプリケーション」の右側にある <b>新しいアプリケーション</b>（New Application）をクリックします。</li>
+<li>「アプリを新規作成する」の「名前」に、例として「配信ボイスブリッジ」と入力します。規約とポリシーを読み、同意できる場合にチェックして「作成」を押します。</li>
+<li>作成したアプリの設定が開きます。新規アプリにはBotが用意されています。一覧に戻った場合は作成したアプリをクリックしてください。既に専用アプリがある方も、ここから進めます。</li></ol>
+<aside>ほかのサービスが使っているBotは避けてください。Voice Bridge は起動時に参加サーバーで <code>/join</code> と <code>/leave</code> を登録します。</aside></section>
+<section id="token"><h2>03　Botトークンを取得して保存する</h2>
+<p>先に画面共有や配信を止めてください。トークンはBotを操作するための秘密の文字列です。</p>
+<ol><li>開発者ポータルで対象アプリ名を確認し、左メニューの <b>Bot</b> をクリックします。「トークン」（Token）の欄を探します。</li>
+<li>手元にこのBotの有効なトークンがある場合は、そのまま手順4へ進んでください。初回発行や紛失で新しい値が必要な場合は <b>トークンをリセット</b>（Reset Token）を押します。既存のトークンは無効になり、以前の値を利用中のアプリも更新が必要です。</li>
+<li>確認画面で対象を確かめて進みます。本人確認が出た場合はDiscordの画面で完了してください。生成されたトークンを表示中にコピーします。離れると同じ値を再表示できません。必要ならパスワード管理アプリにも保存してください。</li>
+<li>PCの <code>DiscordVoiceBridge.exe</code> に戻り「Bot トークン」欄へ <kbd>Ctrl + V</kbd> で貼り付けます。前後に引用符、<code>Bot </code>、<code>DISCORD_BOT_TOKEN=</code> などは付けません。一般情報のアプリケーションID、公開鍵、OAuth2のクライアントシークレットは使えません。</li>
+<li>次回も使いたい場合は「この Windows ユーザー用に暗号化して保存する」にチェックし、「Bot を起動」を押します。ブラウザに「待機中」と出ればログイン完了です。サーバーに招待するまではチャンネルが空でも正常です。</li></ol>
+<aside>トークンをチャットやGitHubに貼らないでください。漏れた場合は直ちにポータルでリセットし、アプリを停止して新しい値を入れ直します。発行直後の画面を撮影しないでください。</aside>
+<h3>保存先と次回起動</h3><p>保存先はEXEの隣の <code>token.dpapi</code> です。ソース版で同じBotを使っていた方は、ソース版を停止してから、手元の .env の DISCORD_BOT_TOKEN= の右側の値だけを入力すれば再発行は不要です。次回は入力欄を空にして「Bot を起動」を押せます。新しい値を保存すると上書きされます。保存をやめる場合はアプリを終了し、<code>token.dpapi</code> を削除してください。チェックを外すだけでは既存ファイルは消えません。別のPCには元の配布ZIPを展開し、そのPCで入力してください。</p>
+<h3>Botページのその他の項目</h3><p>このアプリでは「Privileged Gateway Intents」の3項目はオフのままで使えます。「Oauth2コードグラントが必要です」はオフにし、一般情報のインタラクション・エンドポイントURLは空欄にします。Botページ下の権限計算ツールで選ぶだけでは招待設定に反映されません。</p></section>
+<section id="invite"><h2>04　Botをサーバーに招待する</h2>
+<ol><li>開発者ポータルの左側で <b>インストール</b>（Installation）を開きます。「インストールのコンテキスト」で <b>ギルドのインストール</b>（Guild Install）をオンにします。ギルドはDiscordのサーバーを意味します。ユーザーインストールは不要です。</li>
+<li>「インストールリンク」で <b>Discord提供リンク</b>（Discord Provided Link）を選択します。</li>
+<li>下の「デフォルトのインストール設定」→「ギルドのインストール」の「スコープ」に <code>applications.commands</code> と <code>bot</code> の両方がある状態にします。権限欄が見えない場合は先に <code>bot</code> を追加します。</li>
+<li>「権限」で次の3つを選び、変更の保存ボタンが表示されたら保存します。管理者権限は不要です。</li></ol>
+<table><tr><th>日本語の項目</th><th>英語</th><th>用途</th></tr>
+<tr><td>チャンネルを表示</td><td>View Channels</td><td>参加先の一覧を取得</td></tr><tr><td>接続</td><td>Connect</td><td>音声チャンネルに入る</td></tr><tr><td>メッセージを送る</td><td>Send Messages</td><td>参加時の案内とボタンを投稿</td></tr></table>
+<ol start="5"><li>上の「インストールリンク」に戻り「コピー」を押します。コピーしたURLをブラウザの新しいタブで開きます。ここでコピーするのは招待URLです。</li>
+<li>追加先を選ぶ画面ではサーバーへの追加を選び、対象サーバーを指定します。アプリ名・サーバー名・権限を確認して認証します。対象が表示されない場合は「サーバーの管理」権限を持つ方に招待を依頼してください。</li>
+<li>DiscordのサーバーにBotが追加されたことを確認します。限定チャンネルでは、カテゴリーやチャンネル個別の権限でも上記3項目が許可されているか確認します。</li></ol></section>
+<section id="obs"><h2>05　通話からOBSへ送る</h2>
+<ol><li>自分が通常のボイスチャンネルに入り、そのチャット欄で <code>/join</code> を選んで送信します。PCの操作画面でチャンネルを選び「参加する」でも呼べます。</li>
+<li>Botが入ると、音声チャンネルのチャットに案内が出ます。「設定画面を開く」または <a href="http://127.0.0.1:47831">http://127.0.0.1:47831</a> をBotを起動したPCで開きます。ほかのPCで開くと、そのPC自身を参照します。</li>
+<li>参加者に利用目的を伝え、同意を得た人のニックネームとIDを確認します。1〜16の空き枠を選び、チェックを入れます。Botの参加だけで誰かの声が自動的に出力されることはありません。</li>
+<li>OBSで使う場合は同じPCに別途「ブイコラ」OBSプラグインが必要です。OBSの「ソース」→「＋」→「ブイコラ 参加者」で、人数分をそれぞれ新規作成します。区別しやすい名前を付け、プロパティの「枠」で同じ番号を選び、目のアイコンをオンにします。映像は出ません。</li>
+<li>「読取中」とOBSの音声ミキサーの動きを確認します。デスクトップ音声にDiscordの再生音が重複していないかも確認します。メーターはOBSに渡す前のピーク値です。「自動調整」を有効にした人だけ声の平均レベルを約 −20 dBFS に近づけます。補正範囲は±12 dBです。</li>
+<li>個別に止めるにはチェックを外します。「Botを退出」か <code>/leave</code> は全員の出力を止めます。Bot自体を終了するには通知領域のアイコンを右クリックし「終了」を選びます。</li></ol></section>
+<section id="help"><h2>困ったとき</h2><dl>
+<dt>起動しない、またはすぐ止まる</dt><dd>ZIPの中から直接開いていないか、appフォルダーが揃っているか、開発版や別のアプリがポート47831を使っていないかを確認します。実行ファイルは未署名です。配布元とハッシュが確認できないファイルは実行しないでください。</dd>
+<dt>ログイン失敗と表示される</dt><dd>トレイの「起動ウィンドウ」→「停止」で戻り、Botのトークンとネット接続を確認します。再発行済みなら最新の値を使います。</dd>
+<dt>/join が見つからない</dt><dd>Botの起動、サーバーへの追加、スコープ2つと利用者のアプリコマンド使用権限を確認してください。別のBotの同名コマンドを選んでいないかも確認します。</dd>
+<dt>メーターは動くのに音が来ない</dt><dd>「読取待ち」ならOBSのソースを表示し、番号を合わせます。使用中の枠は変更します。音が二重なら通話全体やPC再生音も同時に取り込んでいないか確認します。</dd>
+<dt>設定画面の注意</dt><dd>同一PC上のアプリからローカルAPIや共有メモリにアクセスできます。信頼できるPCで使い、外部公開はしないでください。アプリは音声をファイルに自動保存しません。</dd></dl>
+<p>日本語版開発者ポータルの項目名は2026年12月20日に確認しました。認証画面はアカウント設定により異なります。<a href="https://docs.discord.com/developers/quick-start/getting-started">Discord公式のBot作成手順</a> ／ <a href="https://docs.discord.com/developers/topics/permissions">権限一覧</a> ／ <a href="https://discord.js.org/docs/packages/voice/main">音声受信の制約</a></p></section></main></html>

@@ -2,13 +2,19 @@
 
 Windows の同じ PC 内で、Discord の通常のボイスチャンネルから選んだ参加者の声を、1人1枠で取り出します。ブイコラ本体は起動不要です。Bot はマイクをミュートして参加します。ステージ、DM、複数チャンネルへの同時参加は対象外です。
 
-## この PC で試す
+## Windows ポータブル版
+
+配布用 ZIP を「すべて展開」し、DiscordVoiceBridge.exe をダブルクリックしてください。app フォルダーは EXE の隣に置きます。初回は「デモを試す」か「初回設定ガイドを開く」を選べます。[日本語の説明書](portable/使い方.html) は展開先でも読めます。OBS プラグインは別途必要です。
+
+ポータブル版はソース版の .env を読み込みません。すでに専用 Bot を使っている場合はソース版を終了し、手元のトークンの値だけを入力すれば再発行は不要です。トークンの保存を選んだ場合、EXE の隣に Windows ユーザー用の token.dpapi が作られます。設定後のフォルダーを再配布しないでください。
+
+## ソース版をこの PC で試す
 
 1. `demo.cmd` を開き、ブラウザで「参加する」を押します。Discord 接続やトークンは不要です。
 2. OBS の「ブイコラ 参加者」を人数分、新規作成します。プロパティの「枠」を画面の番号と合わせ、ソースは表示状態にします。映像は送信しません。
 3. テスト音が配信に入らない状態で、小さな音量から試してください。チェックした枠にだけ、枠ごとに異なる高さの音を送ります。デモを終えたら「退出する」を押し、起動したコンソールで Ctrl+C を押します。
 
-## Discord で使う
+## ソース版を Discord で使う
 
 1. [Discord Developer Portal](https://discord.com/developers/applications) でアプリを作り、Bot のトークンを取得します。Installation の Guild Install で bot を選び、対象サーバーに追加します。対象チャンネルで「チャンネルを見る」「接続」「メッセージを送信」を許可します。[Discord の手順](https://docs.discord.com/developers/quick-start/getting-started)
 2. `start.cmd` を開きます。初回はメモ帳で `.env` が開きます。`DISCORD_BOT_TOKEN=` の右に Bot トークンを貼り、保存して閉じます。ログインできなければ保存後に再起動します。個人アカウントのトークンは使いません。`.env` は平文なので共有しないでください。Git の対象外です。
@@ -66,3 +72,12 @@ Windows x64、Node.js 24.22.1、Rust 1.93.1 MSVC で確認しました。新規�
 - Discord 実通話、DAVE セッション、OBS 実機、16人同時の負荷は未検証です。[discord.js の音声受信に関する注意](https://discord.js.org/docs/packages/voice/main) も参照してください。
 
 vendor/vtc-obs-link は VTcollab の b57aee5c0900f26c47de6f62f86dd65d764e8362 から同梱した Apache-2.0 ライブラリです。[ライセンス](vendor/vtc-obs-link/LICENSE) を保持しています。
+
+
+## ポータブル版を作成する場合
+
+Windows x64 の開発 PC で Node.js 24、Python 3、Rust（MSVC）、.NET Framework の csc.exe と curl.exe を使います。
+
+1. `python -X utf8 portable/package.py` で dist に配布 ZIP を作ります。パッケージングは毎回空の作業フォルダーで行い、依存パッケージはロックファイルを使って取得します。
+2. `python -X utf8 portable/check.py` は一時フォルダーに ZIP を展開し、PC の Node.js や Rust を PATH から外してデモを検査します。実トークン、Discord 接続、OBS は使用しません。テスト専用のダミー保存ファイルを一時フォルダー内に作ります。
+3. 配布用のチェックサムは最終 ZIP に対し `Get-FileHash -Algorithm SHA256` で再計算します。
