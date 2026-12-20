@@ -1,0 +1,213 @@
+const http = require("node:http");
+const { readFileSync } = require("node:fs");
+const {
+  Client,
+  GatewayIntentBits,
+  ChannelType,
+  Events,
+} = require("discord.js");
+const {
+  joinVoiceChannel,
+  VoiceConnectionStatus: Status,
+} = require("@discordjs/voice");
+const { Routes } = require("./routes");
+const demo = process.argv.includes("--demo");
+const html = readFileSync(__dirname + "/index.html");
+const host = "127.0.0.1:" + (Number(process.env.BRIDGE_PORT) || 47831);
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+});
+let message = "",
+  selected = "",
+  connection,
+  status = demo ? "テストモード" : "ログイン中";
+const routes = new Routes((error) => {
+  message = error;
+});
+const channels = () =>
+  demo
+    ? [{ id: "demo", name: "テストルーム" }]
+    : [...client.channels.cache.values()]
+        .filter(
+          (c) => c.type === ChannelType.GuildVoice && c.viewable && c.joinable,
+        )
+        .map((c) => ({ id: c.id, name: c.guild.name + " / " + c.name }));
+function people() {
+  if (!selected) return [];
+  if (demo)
+    return Array.from({ length: 8 }, (_, i) => ({
+      id: String(i + 1),
+      name: "テスト音 " + (i + 1),
+    }));
+  const channel = client.channels.cache.get(selected);
+  if (!channel) return [];
+  return [...channel.guild.voiceStates.cache.values()]
+    .filter(
+      (v) =>
+        v.channelId === selected &&
+        v.id !== client.user.id &&
+        !v.member?.user.bot,
+    )
+    .map((v) => ({ id: v.id, name: v.member?.displayName || v.id }));
+}
+function leave() {
+  routes.clear();
+  selected = "";
+  const old = connection;
+  connection = null;
+  if (old && old.state.status !== Status.Destroyed) old.destroy();
+  status = demo ? "テストモード" : "待機中";
+}
+function join(id) {
+  if (selected) throw Error("退出してから参加してください");
+  if (!channels().some((c) => c.id === id))
+    throw Error("参加できるチャンネルを選んでください");
+  leave();
+  if (demo) {
+    selected = id;
+    return;
+  }
+  const c = client.channels.cache.get(id);
+  const vc = joinVoiceChannel({
+    channelId: id,
+    guildId: c.guild.id,
+    adapterCreator: c.guild.voiceAdapterCreator,
+    selfDeaf: false,
+    selfMute: true,
+  });
+  selected = id;
+  connection = vc;
+  status = "接続中";
+  const failed = () => {
+    if (connection === vc) {
+      leave();
+      message = "接続が切れました。権限と回線を確認して再参加してください";
+    }
+  };
+  vc.on("error", failed);
+  vc.on("stateChange", (_, s) => {
+    if (connection !== vc) return;
+    if ([Status.Disconnected, Status.Destroyed].includes(s.status))
+      return failed();
+    status = s.status === Status.Ready ? "接続中 • 受信可能" : "接続中";
+    if (s.status !== Status.Ready) routes.clear();
+  });
+  setTimeout(() => {
+    if (vc.state.status !== Status.Ready) failed();
+  }, 25000).unref();
+}
+function ready() {
+  return !!selected && (demo || connection?.state.status === Status.Ready);
+}
+client.on(Events.VoiceStateUpdate, (before, after) => {
+  if (
+    !selected ||
+    before.channelId !== selected ||
+    after.channelId === selected
+  )
+    return;
+  if (before.id === client.user.id) {
+    leave();
+    message = "Bot が退出または移動しました";
+  } else routes.stop(before.id);
+});
+client.on(Events.ChannelDelete, (channel) => {
+  if (channel.id === selected) leave();
+});
+client.on(Events.GuildDelete, (guild) => {
+  if (connection?.joinConfig.guildId === guild.id) leave();
+});
+client.on(Events.ClientReady, () => {
+  status = "待機中";
+});
+client.on(Events.Error, () => {
+  leave();
+  message = "Discord 接続エラー";
+});
+client.on(Events.ShardDisconnect, () => {
+  if (selected) leave();
+});
+function state() {
+  return {
+    demo,
+    status,
+    selected,
+    ready: ready(),
+    message,
+    channels: channels(),
+    people: people().map((p) => {
+      const r = routes.active.get(p.id);
+      return {
+        ...p,
+        slot: r?.slot,
+        status: r?.status,
+        speaking: r && Date.now() - r.last < 350,
+      };
+    }),
+  };
+}
+function change({ action, id, slot, room }) {
+  message = "";
+  if (action === "leave") return leave();
+  if (action === "join") return join(id);
+  if (action !== "route" || room !== selected || !ready())
+    throw Error("接続を確認してください");
+  if (slot === 0) return routes.stop(id);
+  const person = people().find((p) => p.id === id);
+  if (!person) throw Error("参加者が見つかりません");
+  routes.start(person, slot, connection?.receiver);
+}
+const server = http.createServer(async (req, res) => {
+  const reply = (code, data) => {
+    res.writeHead(code, {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    });
+    res.end(JSON.stringify(data));
+  };
+  if (req.headers.host !== host) return reply(403, {});
+  if (req.method === "GET" && req.url === "/") {
+    res.writeHead(200, {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy":
+        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+    });
+    return res.end(html);
+  }
+  if (req.url !== "/api" || req.headers["x-bridge"] !== "1")
+    return reply(403, {});
+  try {
+    if (req.method === "POST") {
+      if (req.headers.origin !== "http://" + host) return reply(403, {});
+      let body = "";
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 2048) throw Error("サイズ超過");
+      }
+      change(JSON.parse(body));
+    }
+    reply(200, state());
+  } catch (e) {
+    reply(400, { error: e.message });
+  }
+});
+server.listen(Number(host.split(":")[1]), "127.0.0.1", () => {
+  console.log("http://" + host);
+  if (process.argv.includes("--open"))
+    require("node:child_process").spawn("explorer.exe", ["http://" + host], {
+      windowsHide: true,
+    });
+  if (!demo) {
+    if (!process.env.DISCORD_BOT_TOKEN)
+      status = ".env に Bot トークンを設定して再起動してください";
+    else
+      client.login(process.env.DISCORD_BOT_TOKEN).catch(() => {
+        status = "ログイン失敗 • トークンと接続を確認してください";
+      });
+  }
+});
+process.on("SIGINT", () => {
+  leave();
+  client.destroy();
+  process.exit();
+});

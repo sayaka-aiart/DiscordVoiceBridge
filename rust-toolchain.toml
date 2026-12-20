@@ -1,0 +1,6 @@
+# このプロジェクトで使う Rust を固定する。
+# 誰の PC でも同じコンパイラでビルドでき、既定のツールチェーンの状態に左右されない。
+[toolchain]
+channel = "1.93.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

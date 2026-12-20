@@ -1,0 +1,22 @@
+[package]
+name = "vtc-obs-link"
+description = "OBS プラグインへ、音と映像を時刻つきで渡す決まり（この PC の中だけ。共有メモリ）"
+# OBS プラグイン（obs-plugin/。別のワークスペース）からも使うので、ワークスペースの値を引き継がずに書く。
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+# アプリ（非公開で配る）と OBS プラグイン（GPL）の両方に入るので、寛容な Apache-2.0 にする。全文は LICENSE。
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+thiserror = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Memory",
+    "Win32_System_Performance",
+    "Win32_System_Threading",
+] }

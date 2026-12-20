@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Discord Voice Bridge</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #10141c;
+      color: #edf1fa;
+      font:
+        15px system-ui,
+        "Yu Gothic UI";
+      margin: 0;
+    }
+    main {
+      max-width: 900px;
+      margin: auto;
+      padding: 6vh 4vw;
+    }
+    header,
+    .row,
+    .controls,
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    header,
+    h2 {
+      justify-content: space-between;
+    }
+    h1 {
+      font-size: 24px;
+      letter-spacing: -0.6px;
+    }
+    h2 {
+      font-size: 17px;
+      margin-top: 36px;
+    }
+    b,
+    #status,
+    .on {
+      color: #72e5c5;
+    }
+    article {
+      background: #191f2b;
+      border: 1px solid #30394a;
+      border-radius: 16px;
+      padding: 22px;
+      margin-top: 16px;
+    }
+    button,
+    select {
+      font: inherit;
+      border: 1px solid #394458;
+      border-radius: 9px;
+      padding: 10px 14px;
+      background: #111722;
+      color: inherit;
+      max-width: 100%;
+    }
+    button {
+      cursor: pointer;
+      background: #76e6c9;
+      color: #102220;
+      font-weight: 700;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: auto;
+    }
+    #room,
+    .name {
+      flex: 1;
+      min-width: 120px;
+      overflow-wrap: anywhere;
+    }
+    small,
+    p,
+    footer,
+    .off {
+      font-size: 13px;
+      color: #a5b2c8;
+      line-height: 1.8;
+    }
+    footer {
+      margin-top: 20px;
+    }
+    #msg {
+      color: #ffba89;
+    }
+    input {
+      width: 19px;
+      height: 19px;
+      accent-color: #72e5c5;
+      cursor: pointer;
+    }
+    .row {
+      border-top: 1px solid #30394a;
+      padding: 13px 0;
+    }
+    .row:last-child {
+      padding-bottom: 0;
+    }
+    .row select {
+      padding: 6px 12px;
+    }
+    .meter {
+      width: 10px;
+      height: 10px;
+      border-radius: 100%;
+      background: #465369;
+    }
+    .live {
+      background: #72e5c5;
+      box-shadow: 0 0 10px #72e5c566;
+    }
+    .state {
+      min-width: 72px;
+      font-size: 13px;
+    }
+    .name {
+      display: grid;
+    }
+    .name small {
+      font-size: 11px;
+    }
+  </style>
+  <main>
+    <header>
+      <h1><b>▥</b>　Discord Voice Bridge</h1>
+      <span id="status"></span>
+    </header>
+    <article>
+      <p id="hint">ボイスチャンネル</p>
+      <div class="controls">
+        <select id="room" aria-label="チャンネル"></select
+        ><button id="join">参加する</button>
+      </div>
+      <div id="msg" role="alert"></div>
+    </article>
+    <h2>参加者 <small id="count"></small></h2>
+    <article>
+      <p id="empty">チャンネルに参加すると、ここに参加者が表示されます。</p>
+      <div id="rows"></div>
+    </article>
+    <footer>
+      本人の同意を得た人だけチェックしてください。OBS では「ブイコラ
+      参加者」を表示し、同じ枠を選びます。<br />緑のランプは音声入力、読取中は
+      OBS
+      または他のアプリからのアクセスを示します。画面を閉じても出力は続きます。
+    </footer>
+    <template id="item"
+      ><div class="row">
+        <input type="checkbox" /><span class="name"
+          ><span></span><small></small></span
+        ><span class="meter"></span><span class="state"></span
+        ><select></select></div
+    ></template>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id);
+    let state,
+      version = 0,
+      layout = "",
+      options = "";
+    async function request(data) {
+      const current = ++version;
+      try {
+        const res = await fetch("/api", {
+          method: data ? "POST" : "GET",
+          headers: { "X-Bridge": "1" },
+          body: JSON.stringify(data),
+        });
+        const s = await res.json();
+        if (current !== version) return;
+        if (!res.ok) throw Error(s.error);
+        state = s;
+        render(s);
+      } catch (e) {
+        el("status").textContent = "操作に失敗しました";
+        el("msg").textContent = e.message;
+        layout = "";
+      }
+    }
+    function render(s) {
+      el("status").textContent = s.status;
+      el("msg").textContent = s.message;
+      el("hint").textContent = s.demo
+        ? "テストモード　チェックすると枠ごとに異なるテスト音を出力します"
+        : "ボイスチャンネル";
+      const room = el("room"),
+        key = JSON.stringify([s.channels, s.selected]);
+      if (key !== options) {
+        options = key;
+        const prev = room.value;
+        room.replaceChildren(
+          ...s.channels.map((c) => new Option(c.name, c.id)),
+        );
+        if (s.selected) room.value = s.selected;
+        else if (s.channels.some((c) => c.id === prev)) room.value = prev;
+      }
+      room.disabled = !!s.selected;
+      el("join").textContent = s.selected ? "退出する" : "参加する";
+      el("join").disabled = !s.selected && !s.channels.length;
+      const used = s.people.map((p) => p.slot).filter(Boolean);
+      el("count").textContent =
+        s.people.length + " 人　 /　出力 " + used.length + " 本";
+      el("empty").hidden = !!s.people.length;
+      el("empty").textContent = s.selected
+        ? "参加者を待っています"
+        : "チャンネルに参加すると、ここに参加者が表示されます。";
+      const next = JSON.stringify([
+        s.ready,
+        s.selected,
+        s.people.map((p) => [p.id, p.name, p.slot]),
+      ]);
+      if (next !== layout) {
+        layout = next;
+        const chosen = new Map(
+          [...el("rows").children].map((row) => [
+            row.dataset.id,
+            +row.querySelector("select").value,
+          ]),
+        );
+        el("rows").replaceChildren();
+        const available = Array.from({ length: 16 }, (_, i) => i + 1).filter(
+          (n) => !used.includes(n),
+        );
+        const suggested = new Set(available);
+        for (const p of s.people) {
+          const row = el("item").content.firstElementChild.cloneNode(true);
+          row.dataset.id = p.id;
+          row.querySelector(".name span").textContent = p.name;
+          row.querySelector("small").textContent = p.id;
+          const select = row.querySelector("select"),
+            box = row.querySelector("input");
+          box.ariaLabel = p.name + " を出力";
+          select.ariaLabel = p.name + " の枠";
+          for (const n of p.slot ? [p.slot] : available)
+            select.add(new Option("枠 " + n, n));
+          if (!p.slot && available.length) {
+            const slot = suggested.has(chosen.get(p.id))
+              ? chosen.get(p.id)
+              : (suggested.values().next().value ?? available[0]);
+            select.value = slot;
+            suggested.delete(slot);
+          }
+          box.checked = !!p.slot;
+          box.disabled = !s.ready || (!p.slot && !available.length);
+          select.disabled = !!p.slot;
+          box.onchange = () => {
+            box.disabled = true;
+            layout = "";
+            request({
+              action: "route",
+              room: s.selected,
+              id: p.id,
+              slot: box.checked ? +select.value : 0,
+            });
+          };
+          el("rows").append(row);
+        }
+      }
+      s.people.forEach((p, i) => {
+        const row = el("rows").children[i];
+        row.querySelector(".meter").classList.toggle("live", !!p.speaking);
+        const label = row.querySelector(".state");
+        label.textContent = p.status || "オフ";
+        label.className = "state " + (p.status === "読取中" ? "on" : "off");
+      });
+    }
+    el("join").onclick = () =>
+      request(
+        state.selected
+          ? { action: "leave" }
+          : { action: "join", id: el("room").value },
+      );
+    request();
+    setInterval(() => request(), 500);
+  </script>
+</html>

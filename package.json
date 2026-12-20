@@ -1,0 +1,25 @@
+{
+  "name": "discordvoicebridge",
+  "version": "1.0.0",
+  "description": "",
+  "main": "app.js",
+  "scripts": {
+    "test": "npm run build && node --test test.js",
+    "start": "node --use-system-ca --env-file-if-exists=.env app.js",
+    "demo": "node app.js --demo",
+    "build": "cargo build --release"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "@discordjs/voice": "^0.19.2",
+    "discord.js": "^14.28.1",
+    "opusscript": "^0.0.8"
+  },
+  "private": true,
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3"
+  }
+}
