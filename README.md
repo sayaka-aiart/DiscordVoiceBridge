@@ -4,7 +4,7 @@ Windows の同じ PC 内で、Discord の通常のボイスチャンネルから
 
 ## Windows ポータブル版
 
-配布用 ZIP を「すべて展開」し、DiscordVoiceBridge.exe をダブルクリックしてください。app フォルダーは EXE の隣に置きます。初回は「デモを試す」か「初回設定ガイドを開く」を選べます。[日本語の説明書](portable/使い方.html) は展開先でも読めます。OBS プラグインは別途必要です。
+配布用 ZIP を「すべて展開」し、DiscordVoiceBridge.exe をダブルクリックしてください。app フォルダーは EXE の隣に置きます。初回は「デモを試す」か「初回設定ガイドを開く」を選べます。[日本語の説明書](portable/使い方.html) は展開先でも読めます。OBS プラグインは別途必要です。ミキサー上部には使用中の枠がオレンジで点灯します。右上の「使い方」から説明書を開けます。
 
 ポータブル版はソース版の .env を読み込みません。すでに専用 Bot を使っている場合はソース版を終了し、手元のトークンの値だけを入力すれば再発行は不要です。トークンの保存を選んだ場合、EXE の隣に Windows ユーザー用の token.dpapi が作られます。設定後のフォルダーを再配布しないでください。
 
@@ -78,6 +78,6 @@ vendor/vtc-obs-link は VTcollab の b57aee5c0900f26c47de6f62f86dd65d764e8362 �
 
 Windows x64 の開発 PC で Node.js 24、Python 3、Rust（MSVC）、.NET Framework の csc.exe と curl.exe を使います。
 
-1. `python -X utf8 portable/package.py` で dist に配布 ZIP を作ります。パッケージングは毎回空の作業フォルダーで行い、依存パッケージはロックファイルを使って取得します。
+1. `python -X utf8 portable/package.py` で dist/1.0.1 に配布 ZIP を作ります。パッケージングは毎回空の作業フォルダーで行い、依存パッケージはロックファイルを使って取得します。
 2. `python -X utf8 portable/check.py` は一時フォルダーに ZIP を展開し、PC の Node.js や Rust を PATH から外してデモを検査します。実トークン、Discord 接続、OBS は使用しません。テスト専用のダミー保存ファイルを一時フォルダー内に作ります。
 3. 配布用のチェックサムは最終 ZIP に対し `Get-FileHash -Algorithm SHA256` で再計算します。

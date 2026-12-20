@@ -11,8 +11,8 @@ root = Path(__file__).resolve().parents[1]
 os.chdir(root)
 target = root / "target"
 target.mkdir(exist_ok=True)
-out = root / "dist"
-out.mkdir(exist_ok=True)
+out = root / "dist/1.0.1"
+out.mkdir(parents=True,exist_ok=True)
 stage = Path(tempfile.mkdtemp(dir=target, prefix="zip-")) / "DiscordVoiceBridge"
 app = stage / "app"
 app.mkdir(parents=True)
@@ -63,11 +63,16 @@ subprocess.run(["cargo","build","--locked","--release","--target-dir","target/po
 shutil.copyfile(target/"portable-build/release/voice-link.exe",app/"voice-link.exe")
 shutil.copyfile(target/"portable-build/release/bridge_output.dll",app/"voice-link.node")
 csc=Path(os.environ["WINDIR"])/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-subprocess.run([csc,"/nologo","/codepage:65001","/target:winexe","/platform:x64","/optimize+",
+icon_tool=stage.parent/"draw-icon.exe"
+icon=stage.parent/"bridge.ico"
+subprocess.run([csc,"/nologo","/codepage:65001","/define:MAKE_ICON","/out:"+str(icon_tool),
+                root/"portable/Artwork.cs"],check=True)
+subprocess.run([icon_tool,icon],check=True)
+subprocess.run([csc,"/nologo","/codepage:65001","/win32icon:"+str(icon),"/target:winexe","/platform:x64","/optimize+",
                 "/reference:System.Security.dll","/out:"+str(stage/"DiscordVoiceBridge.exe"),
-                root/"portable/Launcher.cs"],check=True)
+                root/"portable/Launcher.cs",root/"portable/Artwork.cs"],check=True)
 shutil.copyfile("portable/使い方.html",stage/"使い方.html")
-archive=out/"DiscordVoiceBridge-1.0.0-win-x64.zip"
+archive=out/"DiscordVoiceBridge-1.0.1-win-x64.zip"
 with zipfile.ZipFile(stage.parent/"bundle.zip","w",zipfile.ZIP_DEFLATED,compresslevel=6) as bundle:
     for f in sorted(stage.rglob("*")):
         if not f.is_file(): continue

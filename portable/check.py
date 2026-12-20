@@ -7,7 +7,7 @@ import zipfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-archive = root / "dist/DiscordVoiceBridge-1.0.0-win-x64.zip"
+archive = root / "dist/1.0.1/DiscordVoiceBridge-1.0.1-win-x64.zip"
 check = Path(tempfile.mkdtemp(prefix="音声 ZIP ")) / "DiscordVoiceBridge"
 print(check,flush=True)
 assert (archive.parent/"SHA256SUMS.txt").read_text().split()[0]==hashlib.sha256(archive.read_bytes()).hexdigest()

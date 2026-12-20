@@ -129,6 +129,8 @@ test(
     const url = "http://127.0.0.1:47839";
     assert.equal((await fetch(url + "/api")).status, 403);
     await page.goto(url);
+    await page.locator("#join:enabled").waitFor();
+    await page.screenshot({ path: "target/mixer-idle.png" });
     await page.locator("#join:enabled").click();
     await page.locator(".row select").first().waitFor();
     assert.deepEqual(
@@ -152,11 +154,56 @@ test(
       .getByText(/補正 \+/)
       .waitFor();
     assert.equal(await page.locator(".auto").nth(1).isDisabled(), true);
+    assert.equal(await page.locator("#ports .used").innerText(), "16");
+    for (const i of [1, 3]) {
+      await page.locator("input").nth(i).check();
+      await page
+        .locator("#ports .used")
+        .nth(i === 1 ? 1 : 2)
+        .waitFor();
+    }
+    const fit = async () =>
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    await page.locator(".db").nth(3).getByText("-29 dBFS").waitFor();
+    await page.setViewportSize({ width: 1120, height: 930 });
+    await fit();
     await page.screenshot({ path: "target/demo.png", fullPage: true });
+    await page.setViewportSize({ width: 375, height: 800 });
+    await fit();
+    await page.screenshot({ path: "target/mixer-mobile.png" });
+    await page.setViewportSize({ width: 880, height: 875 });
+    for (const i of [3, 1]) {
+      await page.locator("input").nth(i).uncheck();
+      await page
+        .locator("#ports .used")
+        .nth(i === 3 ? 2 : 1)
+        .waitFor({ state: "detached" });
+    }
     await page.locator("input").first().uncheck();
     await page.getByText("8 人 / 出力 0 本").waitFor();
     await page.locator("#join").click();
     await page.locator(".row").first().waitFor({ state: "detached" });
+    await page.setViewportSize({ width: 1150, height: 870 });
+    await page.goto(url + "/guide");
+    await fit();
+    await page.screenshot({ path: "target/guide.png" });
+    await page.locator('nav a[href="#token"]').click();
+    await page.locator('nav a[href="#token"][aria-current=true]').waitFor();
+    await page.screenshot({ path: "target/guide-token.png" });
+    await page.setViewportSize({ width: 360, height: 740 });
+    await fit();
+    await page.goto(
+      require("node:url").pathToFileURL(
+        require("node:path").resolve("portable/使い方.html"),
+      ).href,
+    );
+    await page.locator('nav a[href="#invite"]').click();
+    await fit();
+    await page.screenshot({ path: "target/guide-mobile.png" });
   },
 );
 

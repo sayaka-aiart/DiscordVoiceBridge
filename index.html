@@ -4,209 +4,688 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Discord Voice Bridge</title>
+  <title>Discord Voice Bridge ｜ ミキサー</title>
   <style>
     * {
       box-sizing: border-box;
     }
+    :root {
+      --ink: #242520;
+      --paper: #fffdf6;
+      --ground: #edeae1;
+      --line: #d7d4c8;
+      --hot: #ff682e;
+      --mono: Consolas, monospace;
+    }
     body {
-      background: #10141c;
-      color: #edf1fa;
-      font:
-        15px system-ui,
-        "Yu Gothic UI";
       margin: 0;
+      color: var(--ink);
+      background: var(--ground);
+      font:
+        15px/1.5 "Yu Gothic UI",
+        Meiryo,
+        sans-serif;
     }
     main {
-      max-width: 1020px;
+      width: min(1070px, 95%);
       margin: auto;
-      padding: 6vh 4vw;
+      padding: 24px 0;
     }
     header,
-    .row,
-    .controls,
-    h2 {
+    .nameplate,
+    .unit,
+    .tools,
+    .countline,
+    .strip,
+    .values,
+    .legend,
+    footer,
+    .controls {
       display: flex;
       align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
     }
     header,
-    h2 {
+    .countline,
+    .values,
+    footer,
+    .strip {
       justify-content: space-between;
     }
+    .nameplate {
+      gap: 13px;
+    }
     h1 {
-      font-size: 24px;
-      letter-spacing: -0.6px;
+      margin: 0;
+      font:
+        800 27px/1.1 "Segoe UI",
+        sans-serif;
+      letter-spacing: -1.1px;
     }
-    h2 {
-      font-size: 17px;
-      margin-top: 36px;
+    .brand,
+    .section,
+    .panelmark {
+      font: 700 11px/1.3 var(--mono);
+      letter-spacing: 1.4px;
     }
-    b,
-    #status,
-    .on {
-      color: #72e5c5;
-    }
-    article {
-      background: #191f2b;
-      border: 1px solid #30394a;
-      border-radius: 16px;
-      padding: 22px;
-      margin-top: 16px;
+    .brand {
+      margin-top: 5px;
+      color: #65645d;
     }
     button,
     select {
       font: inherit;
-      border: 1px solid #394458;
-      border-radius: 9px;
-      padding: 10px 14px;
-      background: #111722;
       color: inherit;
-      max-width: 100%;
+      cursor: pointer;
     }
     button {
-      cursor: pointer;
-      background: #76e6c9;
-      color: #102220;
+      font-weight: 700;
+      transition:
+        background 0.12s,
+        transform 0.12s;
+    }
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible {
+      outline: 3px solid #1376ba;
+      outline-offset: 3px;
+    }
+    button:active:enabled {
+      transform: translateY(2px);
+      box-shadow: none !important;
+    }
+    button:disabled,
+    input:disabled,
+    select:disabled {
+      cursor: default;
+    }
+    .tools {
+      gap: 22px;
+      font-size: 13px;
+    }
+    .tools a {
+      color: inherit;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+      white-space: nowrap;
+    }
+    #status {
+      font-weight: 700;
+      max-width: 320px;
+    }
+    #status:before,
+    .state:before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: #b5b3a8;
+    }
+    #status[data-mode="active"]:before,
+    .on:before {
+      background: #308059;
+    }
+    #status[data-mode="demo"]:before,
+    .waiting:before {
+      background: var(--hot);
+    }
+    .rack {
+      margin-top: 23px;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 7px;
+      padding: 21px 26px 19px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      align-items: start;
+      gap: 34px;
+      box-shadow: 0 3px 0 #b5b1a5;
+    }
+    .section {
+      font-family: "Yu Gothic UI", sans-serif;
+      letter-spacing: 0.06em;
+      font-size: 13px;
+      display: block;
+      margin-bottom: 11px;
+    }
+    .section em {
+      font: 11px var(--mono);
+      letter-spacing: 1.1px;
+      margin-left: 10px;
+      color: #b8baac;
+    }
+    .controls {
+      gap: 12px;
+    }
+    select {
+      appearance: none;
+      padding: 0 27px 0 12px;
+      border: 1px solid #bbb9ae;
+      border-radius: 4px;
+      background:
+        linear-gradient(45deg, transparent 50%, currentColor 51%) right 14px
+          center/5px 5px no-repeat,
+        linear-gradient(135deg, currentColor 50%, transparent 51%) right 9px
+          center/5px 5px no-repeat,
+        var(--paper);
+    }
+    #room {
+      min-width: 0;
+      flex: 1;
+      width: 100%;
+      height: 42px;
+      background-color: #363730;
+      color: white;
+      border-color: #717269;
+      font-weight: bold;
+    }
+    #room:disabled {
+      opacity: 1;
+      background-image: none;
+      color: #fffbef;
+    }
+    #join {
+      height: 42px;
+      min-width: 115px;
+      background: var(--hot);
+      color: #1a1915;
+      border: 0;
+      border-radius: 4px;
+      box-shadow: 0 3px 0 #a23a11;
+    }
+    #join:hover {
+      background: #ff8a56;
+    }
+    #join:before {
+      content: "▶";
+      font-size: 11px;
+      margin-right: 9px;
+    }
+    #join[data-in="true"] {
+      background: #f3eddf;
+      box-shadow: 0 3px 0 #9f9a8e;
+    }
+    #join[data-in="true"]:before {
+      content: "■";
+      color: #b93b0d;
+    }
+    #join:disabled {
+      background: #a19e92;
+      box-shadow: none;
+    }
+    #ports {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 4px;
+      font: 12px var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    #ports span {
+      display: grid;
+      place-items: center;
+      gap: 6px;
+      padding: 5px 0;
+      color: #bcbdb2;
+    }
+    #ports span:before {
+      content: "";
+      width: 100%;
+      height: 12px;
+      background: #51534a;
+      border-radius: 2px;
+      box-shadow: inset 0 2px 1px #131511;
+    }
+    #ports .used {
+      color: white;
+    }
+    #ports .used:before {
+      background: #ff763e;
+      box-shadow: 0 0 8px #fa6f3840;
+    }
+    #hint,
+    #msg {
+      font-size: 13px;
+      color: #5c5b53;
+      margin: 13px 0 0;
+    }
+    #msg:not(:empty) {
+      color: #a02d09;
+      font-weight: bold;
+    }
+    .countline {
+      margin: 25px 0 10px;
+    }
+    h2 {
+      font-size: 20px;
+      margin: 0;
+      letter-spacing: 0.02em;
+    }
+    #count {
+      font-size: 14px;
       font-weight: 700;
     }
-    button:disabled {
-      opacity: 0.45;
-      cursor: auto;
+    #desk {
+      background: var(--paper);
+      border: 1px solid #c9c6b9;
+      border-top: 3px solid var(--ink);
+      box-shadow: 0 2px 0 #d0cdbf;
     }
-    #room,
-    .name {
-      flex: 1;
-      min-width: 120px;
-      overflow-wrap: anywhere;
+    .row,
+    .columns {
+      display: grid;
+      grid-template-columns:
+        46px minmax(146px, 1.1fr) minmax(160px, 1.65fr)
+        126px 87px 80px;
+      gap: 14px;
+      align-items: center;
+      padding: 0 18px;
     }
-    small,
-    p,
-    footer,
-    .off {
-      font-size: 13px;
-      color: #a5b2c8;
-      line-height: 1.8;
+    .columns {
+      height: 39px;
+      color: #64635c;
+      font-size: 12px;
+      font-weight: bold;
+      background: #f6f3eb;
     }
-    footer {
-      margin-top: 20px;
-    }
-    #msg {
-      color: #ffba89;
-    }
-    input {
-      width: 19px;
-      height: 19px;
-      accent-color: #72e5c5;
-      cursor: pointer;
+    .columns span:nth-child(4) {
+      text-align: center;
     }
     .row {
-      border-top: 1px solid #30394a;
-      padding: 13px 0;
+      min-height: 65px;
+      border-top: 1px solid var(--line);
+      padding-block: 9px;
     }
-    .row:last-child {
-      padding-bottom: 0;
+    .row:has(input:checked) {
+      background: #fff2de;
+      box-shadow: inset 4px 0 var(--hot);
     }
-    .row select {
-      padding: 6px 12px;
+    .row:hover {
+      background-color: #f6f2e7;
     }
-    .level {
-      flex: 1.3;
-      min-width: 145px;
-      max-width: 270px;
-      font: 12px system-ui;
-      font-variant-numeric: tabular-nums;
-      color: #a5b2c8;
-    }
-    .bar {
-      height: 8px;
+    input {
+      appearance: none;
       border-radius: 4px;
-      background: linear-gradient(
-        90deg,
-        #50c7a7 0%,
-        #70edb8 70%,
-        #ffd35b 85%,
-        #f86369 96%
-      );
-      overflow: hidden;
-      margin-bottom: 5px;
+      width: 36px;
+      height: 29px;
+      border: 1px solid #aba99f;
+      margin: 0;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      background: #eeece3;
+      box-shadow: 0 2px 0 #bcb9ae;
     }
-    .bar i {
-      height: 100%;
-      display: block;
-      background: #30394a;
-      transition: transform 0.11s linear;
+    input:before {
+      content: "";
+      width: 13px;
+      height: 3px;
+      background: #87867d;
     }
-    .values {
-      display: flex;
-      justify-content: space-between;
+    input:checked {
+      background: var(--hot);
+      border-color: #ce4613;
+      box-shadow: inset 0 2px 1px #dc501b;
     }
-    .auto {
-      font-size: 13px;
-      padding: 7px 11px;
-      background: #151c29;
-      color: #bdcbe1;
-      font-weight: 500;
+    input:checked:before {
+      width: 12px;
+      height: 6px;
+      border-left: 3px solid var(--ink);
+      border-bottom: 3px solid var(--ink);
+      background: none;
+      transform: translateY(-2px) rotate(-45deg);
     }
-    .auto[aria-pressed="true"] {
-      background: #163932;
-      color: #8cf8d2;
-      border-color: #478773;
-    }
-    @media (max-width: 730px) {
-      .level {
-        order: 5;
-        flex: 1 0 55%;
-        max-width: none;
-      }
-      .auto {
-        order: 6;
-      }
-      .row {
-        gap: 8px;
-      }
-      .state {
-        min-width: 0;
-      }
-      .name {
-        min-width: 90px;
-      }
-    }
-    .state {
-      min-width: 72px;
-      font-size: 13px;
+    input:disabled {
+      opacity: 0.45;
     }
     .name {
+      min-width: 0;
+      overflow-wrap: anywhere;
       display: grid;
+      font-weight: 700;
     }
     .name small {
-      font-size: 11px;
+      font: 12px/1.5 var(--mono);
+      color: #6f6d62;
+    }
+    .level {
+      display: grid;
+      gap: 5px;
+    }
+    .bar {
+      height: 14px;
+      border: 3px solid #33332f;
+      border-radius: 2px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(
+        90deg,
+        #ffc449 0%,
+        #ffae36 60%,
+        #ff682e 80%,
+        #e53415 96%
+      );
+    }
+    .bar:after {
+      position: absolute;
+      content: "";
+      inset: 0;
+      background: repeating-linear-gradient(
+        to right,
+        transparent 0 calc(4% - 2px),
+        #33332f calc(4% - 2px) 4%
+      );
+    }
+    .bar i {
+      display: block;
+      height: 100%;
+      background: #565850;
+      transition: transform 0.1s linear;
+    }
+    .values {
+      font: 12px/1.1 var(--mono);
+      color: #66655e;
+    }
+    .gain {
+      color: #a13910;
+    }
+    .auto {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      background: transparent;
+      border: 0;
+      padding: 8px 0;
+    }
+    .auto:before {
+      content: "";
+      width: 31px;
+      height: 17px;
+      border-radius: 10px;
+      background:
+        radial-gradient(circle at 9px 50%, white 5px, transparent 6px), #898b83;
+    }
+    .auto[aria-pressed="true"]:before {
+      background:
+        radial-gradient(circle at 22px 50%, white 5px, transparent 6px), #c44715;
+    }
+    .auto:disabled {
+      color: #79796f;
+    }
+    .auto:disabled:before {
+      background-color: #bfbbb2;
+    }
+    .state {
+      font-size: 12px;
+      white-space: nowrap;
+      color: #636459;
+    }
+    .on {
+      font-weight: bold;
+      color: #21613d;
+    }
+    .row select {
+      width: 100%;
+      font:
+        600 14px "Yu Gothic UI",
+        sans-serif;
+      height: 34px;
+    }
+    .row select:disabled {
+      opacity: 1;
+      border-color: #d2a781;
+      background: #ffe6c8;
+      color: #7f2b0a;
+    }
+    #empty {
+      padding: 44px 16px;
+      text-align: center;
+      line-height: 2;
+      margin: 0;
+      color: #575850;
+    }
+    #empty:before {
+      content: "";
+      display: block;
+      height: 34px;
+      width: 116px;
+      margin: 0 auto 16px;
+      background: repeating-linear-gradient(
+        90deg,
+        #b1aea1 0 4px,
+        transparent 4px 8px
+      );
+      clip-path: polygon(
+        0 40%,
+        10% 40%,
+        14% 8%,
+        23% 32%,
+        35% 12%,
+        43% 46%,
+        57% 0,
+        64% 36%,
+        78% 15%,
+        91% 40%,
+        100% 40%,
+        100% 60%,
+        91% 60%,
+        78% 85%,
+        64% 64%,
+        57% 100%,
+        43% 54%,
+        35% 88%,
+        23% 68%,
+        14% 92%,
+        10% 60%,
+        0 60%
+      );
+    }
+    footer {
+      align-items: start;
+      gap: 22px;
+      color: #65645a;
+      font-size: 12px;
+      line-height: 1.8;
+      padding: 17px 0;
+    }
+    footer strong {
+      color: var(--ink);
+    }
+    footer div {
+      max-width: 52%;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 900px) {
+      .row,
+      .columns {
+        gap: 8px;
+        padding-inline: 12px;
+        grid-template-columns:
+          38px minmax(135px, 1fr) minmax(140px, 1.4fr)
+          115px 72px 72px;
+      }
+      .rack {
+        gap: 20px;
+        padding-inline: 17px;
+      }
+      .tools {
+        gap: 12px;
+      }
+    }
+    @media (max-width: 740px) {
+      main {
+        width: 94%;
+        padding: 14px 0;
+      }
+      header {
+        align-items: start;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .nameplate svg {
+        width: 40px;
+      }
+      h1 {
+        font-size: 21px;
+      }
+      .brand {
+        font-size: 10px;
+      }
+      .tools {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .rack {
+        grid-template-columns: 1fr;
+        gap: 15px;
+        margin-top: 12px;
+        padding: 15px;
+      }
+      .section {
+        margin-bottom: 6px;
+      }
+      #join {
+        min-width: 96px;
+      }
+      #room {
+        font-size: 14px;
+      }
+      .row {
+        grid-template-columns: 36px 1fr 72px 74px;
+        gap: 9px;
+        padding: 14px 10px;
+      }
+      .state {
+        grid-column: 3;
+        grid-row: 1;
+      }
+      .row select {
+        grid-area: 1/4;
+      }
+      .name {
+        grid-column: 2/3;
+      }
+      .level {
+        grid-area: 2/1/3/3;
+      }
+      .auto {
+        grid-area: 2/3/3/5;
+        justify-content: flex-end;
+      }
+      .columns {
+        display: none;
+      }
+      .countline {
+        margin-top: 19px;
+      }
+      footer {
+        display: block;
+      }
+      footer div {
+        max-width: none;
+        margin-bottom: 8px;
+      }
+      .values {
+        font-size: 11px;
+      }
+      .name small {
+        font-size: 11px;
+      }
+      .name {
+        font-size: 14px;
+      }
+      #ports {
+        font-size: 10px;
+        gap: 2px;
+      }
+    }
+    @media (max-width: 395px) {
+      .row {
+        grid-template-columns: 34px 1fr 70px;
+      }
+      .name {
+        grid-column: 2;
+      }
+      .row select {
+        grid-area: 1/3;
+      }
+      .level {
+        grid-area: 2/1/3/4;
+      }
+      .state {
+        grid-area: 3/1/4/3;
+      }
+      .auto {
+        grid-area: 3/2/4/4;
+        justify-self: end;
+      }
+      .gain {
+        white-space: nowrap;
+      }
     }
   </style>
   <main>
     <header>
-      <h1><b>▥</b>　Discord Voice Bridge</h1>
-      <span id="status"></span>
-    </header>
-    <article>
-      <p id="hint">ボイスチャンネル</p>
-      <div class="controls">
-        <select id="room" aria-label="チャンネル"></select
-        ><button id="join">参加する</button>
+      <div class="nameplate">
+        <svg aria-hidden="true" viewBox="0 0 64 64" width="48" height="48">
+          <rect x="1" y="1" width="62" height="62" rx="14" fill="#ff682e" />
+          <g fill="none" stroke-width="5.5" stroke-linecap="round">
+            <path d="M10 29v6m7-14v22m7-30v38m8-27v16" stroke="#23241f" />
+            <path d="M40 17v30m7-24v18m7-12v6" stroke="#fffdf6" />
+          </g>
+        </svg>
+        <div>
+          <h1>Discord Voice Bridge</h1>
+          <div class="brand">16 CH &nbsp; / &nbsp; AUDIO MIXER</div>
+        </div>
       </div>
-      <div id="msg" role="alert"></div>
-    </article>
-    <h2>参加者 <small id="count"></small></h2>
-    <article>
-      <p id="empty">チャンネルに参加すると、ここに参加者が表示されます。</p>
+      <div class="tools">
+        <span id="status" role="status"></span
+        ><a href="/guide" target="_blank" rel="noopener">使い方 ↗</a>
+      </div>
+    </header>
+    <div class="rack">
+      <div>
+        <label class="section" for="room">ボイスチャンネル<em>INPUT</em></label>
+        <div class="controls">
+          <select id="room" aria-label="チャンネル"></select
+          ><button id="join" disabled>参加する</button>
+        </div>
+      </div>
+      <div>
+        <span class="section">使用中の枠<em>OUTPUT</em></span>
+        <div id="ports" aria-label="使用中の枠"></div>
+      </div>
+    </div>
+    <p id="hint"></p>
+    <div id="msg" role="alert"></div>
+    <div class="countline">
+      <h2>参加者</h2>
+      <span id="count"></span>
+    </div>
+    <div id="desk">
+      <div class="columns">
+        <span>出力</span><span>名前 ／ ID</span><span>ピークレベル　dBFS</span
+        ><span>自動音量調整</span><span>読み取り</span><span>出力枠</span>
+      </div>
+      <p id="empty">接続状況を確認しています。</p>
       <div id="rows"></div>
-    </article>
+    </div>
     <footer>
-      本人の同意を得た人だけチェックしてください。OBS では「ブイコラ
-      参加者」を表示し、同じ枠を選びます。<br />メーターは出力ピーク（dBFS）、自動調整は声の大きさを揃えます。読取中は
-      OBS
-      または他のアプリからのアクセスを示します。画面を閉じても出力は続きます。
+      <div>
+        <strong>OBSで受け取る</strong>　「ブイコラ
+        参加者」を表示し、同じ枠を選んでください。
+      </div>
+      <div>
+        <strong>終了するとき</strong
+        >　画面を閉じても出力は続きます。全員の出力を止めるには「退出する」を押してください。
+      </div>
     </footer>
     <template id="item"
       ><div class="row">
@@ -226,6 +705,12 @@
   </main>
   <script>
     const el = (id) => document.getElementById(id);
+    const ports = Array.from({ length: 16 }, (_, i) => {
+      const light = document.createElement("span");
+      light.textContent = String(i + 1).padStart(2, "0");
+      el("ports").append(light);
+      return light;
+    });
     let state,
       version = 0,
       layout = "",
@@ -251,10 +736,12 @@
     }
     function render(s) {
       el("status").textContent = s.status;
+      el("status").dataset.mode = s.demo ? "demo" : s.ready ? "active" : "idle";
+      el("join").dataset.in = String(!!s.selected);
       el("msg").textContent = s.message;
       el("hint").textContent = s.demo
-        ? "テストモード　チェックすると枠ごとに異なるテスト音を出力します"
-        : "ボイスチャンネル";
+        ? "テスト音が鳴ります。配信を止め、小音量でお試しください。"
+        : "音声を使うことに同意した人だけ、枠を選んで出力をオンにしてください。";
       const room = el("room"),
         key = JSON.stringify([s.channels, s.selected]);
       if (key !== options) {
@@ -283,6 +770,12 @@
       ]);
       if (next !== layout) {
         layout = next;
+        ports.forEach((lamp, index) => {
+          const person = s.people.find((p) => p.slot === index + 1);
+          lamp.classList.toggle("used", !!person);
+          lamp.title = "枠 " + (index + 1) + "　" + (person?.name ?? "未使用");
+          lamp.setAttribute("aria-label", lamp.title);
+        });
         const chosen = new Map(
           [...el("rows").children].map((row) => [
             row.dataset.id,
@@ -298,7 +791,7 @@
           const row = el("item").content.firstElementChild.cloneNode(true);
           row.dataset.id = p.id;
           row.querySelector(".name span").textContent = p.name;
-          row.querySelector("small").textContent = p.id;
+          row.querySelector("small").textContent = "ID " + p.id;
           const select = row.querySelector("select"),
             box = row.querySelector("input");
           box.ariaLabel = p.name + " を出力";
@@ -355,7 +848,9 @@
         auto.textContent = p.auto ? "自動調整 ON" : "自動調整 OFF";
         const label = row.querySelector(".state");
         label.textContent = p.status || "オフ";
-        label.className = "state " + (p.status === "読取中" ? "on" : "off");
+        label.className =
+          "state " +
+          (p.status === "読取中" ? "on" : p.slot ? "waiting" : "off");
       });
     }
     el("join").onclick = () =>

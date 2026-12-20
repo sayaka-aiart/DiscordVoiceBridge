@@ -14,6 +14,12 @@ const { Routes } = require("./routes");
 const commands = require("./commands");
 const demo = process.argv.includes("--demo");
 const html = readFileSync(__dirname + "/index.html");
+const guide = readFileSync(
+  __dirname +
+    (process.argv.includes("--portable")
+      ? "/../使い方.html"
+      : "/portable/使い方.html"),
+);
 const host = "127.0.0.1:" + (Number(process.env.BRIDGE_PORT) || 47831);
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
@@ -203,13 +209,13 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify(data));
   };
   if (req.headers.host !== host) return reply(403, {});
-  if (req.method === "GET" && req.url === "/") {
+  if (req.method === "GET" && ["/", "/guide"].includes(req.url)) {
     res.writeHead(200, {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Security-Policy":
         "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
     });
-    return res.end(html);
+    return res.end(req.url === "/guide" ? guide : html);
   }
   if (req.url !== "/api" || req.headers["x-bridge"] !== "1")
     return reply(403, {});

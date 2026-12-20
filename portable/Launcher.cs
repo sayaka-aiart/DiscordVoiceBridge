@@ -8,7 +8,7 @@ using System.Security.Cryptography;
 using System.Reflection;
 
 [assembly: AssemblyTitle("Discord Voice Bridge")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 sealed class Launcher : Form {
     static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string Data = Path.Combine(Root,"token.dpapi");
@@ -45,27 +45,71 @@ sealed class Launcher : Form {
         Font=new Font("Yu Gothic UI",10);
         FormBorderStyle=FormBorderStyle.FixedSingle;
         MaximizeBox=false; StartPosition=FormStartPosition.CenterScreen;
-        ClientSize=new Size(488,320);
-        BackColor=Color.FromArgb(20,26,37); ForeColor=Color.White;
-        Place(new Label{Text=Text,Font=new Font(Font.FontFamily,16,FontStyle.Bold)},22,16,450,40);
-        Place(new Label{Text="Bot トークン"},24,68,150,26);
-        var help=new LinkLabel{Text="初回設定ガイドを開く",LinkColor=Color.Aquamarine,VisitedLinkColor=Color.Aquamarine};
+        ClientSize=new Size(524,380);
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        BackColor=Artwork.Paper; ForeColor=Artwork.Ink;
+        var mast=new Panel{BackColor=Color.FromArgb(239,237,228)};
+        mast.Paint+=delegate(object sender,PaintEventArgs e) {
+            var g=e.Graphics;
+            g.TranslateTransform(27,21);
+            Artwork.Mark(g,54,54);
+            g.ResetTransform();
+            using(var title=new Font("Segoe UI",18,FontStyle.Bold))
+            using(var detail=new Font("Consolas",9,FontStyle.Bold))
+            using(var brush=new SolidBrush(Artwork.Ink)){
+                g.DrawString(Text,title,brush,92,15);
+                g.DrawString("16 CH   /   AUDIO MIXER",detail,brush,96,54);
+                g.FillRectangle(brush,0,91,524,3);
+                g.FillRectangle(brush,429,30,67,28);
+                using(var paper=new SolidBrush(Artwork.Paper))g.DrawString("v1.0.1",detail,paper,439,36);
+            }
+        };
+        Place(mast,0,0,524,94);
+        Place(new Label{Text="Bot トークン",Font=new Font(Font,FontStyle.Bold)},25,119,171,24);
+        var help=new LinkLabel{Text="初回設定ガイドを開く ↗",LinkColor=Color.FromArgb(160,50,10),
+            TextAlign=ContentAlignment.MiddleRight,ActiveLinkColor=Artwork.Ink};
         help.LinkClicked+=delegate{Open(Path.Combine(Root,"使い方.html"));};
-        Place(help,314,68,155,26);
-        Place(token,24,96,440,30);
-        Place(save,24,130,445,30);
-        Place(note,24,170,440,58); note.ForeColor=Color.LightSteelBlue;
+        Place(help,303,115,194,26);
+        var field=new Panel{BackColor=Color.White};
+        field.Paint+=delegate(object sender,PaintEventArgs e) {
+            using(var pen=new Pen(token.Focused?Color.FromArgb(193,66,15):Color.FromArgb(121,119,110),token.Focused?2:1))
+                e.Graphics.DrawRectangle(pen,0,0,field.Width-1,field.Height-1);
+        };
+        token.GotFocus+=delegate{field.Invalidate();};
+        token.LostFocus+=delegate{field.Invalidate();};
+        Place(field,28,148,468,39);
+        token.BorderStyle=BorderStyle.None;
+        token.Font=new Font("Segoe UI",11);
+        token.SetBounds(10,7,445,24);
+        field.Controls.Add(token);
+        Place(save,28,197,468,28);
+        Place(note,25,238,474,54); note.ForeColor=Color.FromArgb(81,80,72);
         run.Text="Bot を起動"; demo.Text="デモを試す";
-        Place(run,24,244,214,48); Place(demo,250,244,214,48);
+        Place(run,28,301,268,48); Place(demo,310,301,186,48);
         foreach(Button b in new Button[]{run,demo}) {
             b.FlatStyle=FlatStyle.Flat; b.FlatAppearance.BorderSize=0;
-            b.BackColor=b==run?Color.Aquamarine:Color.FromArgb(56,69,89);
+            b.Font=new Font(Font.FontFamily,11,FontStyle.Bold);
+            b.Cursor=Cursors.Hand;
+            b.BackColor=b==run?Artwork.Orange:Artwork.Ink;
+            b.ForeColor=b==run?Artwork.Ink:Artwork.Paper;
+            b.FlatAppearance.MouseOverBackColor=b==run?Color.FromArgb(255,138,86):Color.FromArgb(65,66,60);
+            b.FlatAppearance.MouseDownBackColor=b==run?Color.FromArgb(233,90,31):Color.Black;
+            b.Paint+=delegate(object sender,PaintEventArgs e){
+                using(var brush=new SolidBrush(b.ForeColor)){
+                    if(b==run) e.Graphics.FillPolygon(brush,new Point[]{new Point(22,17),new Point(22,31),new Point(33,24)});
+                    else if(service!=null)e.Graphics.FillRectangle(brush,17,19,10,10);
+                    else for(int k=0;k<5;k++){
+                        int height=6+(2-Math.Abs(2-k))*6;
+                        e.Graphics.FillRectangle(brush,16+4*k,24-height/2,2,height);
+                    }
+                }
+            };
         }
-        run.ForeColor=Color.Black;
+        Shown+=delegate{token.Focus();};
         run.Click+=delegate{if(service==null) StartBridge(false); else if(ready) Open(Url);};
         demo.Click+=delegate{if(service==null) StartBridge(true);else StopBridge();};
         AcceptButton=run;
-        tray.Icon=SystemIcons.Application; tray.Text=Text;
+        tray.Icon=Icon; tray.Text=Text;
         tray.DoubleClick+=delegate{ShowMain();};
         var menu=new ContextMenuStrip();
         menu.Items.Add("設定画面を開く",null,delegate{if(ready)Open(Url);else ShowMain();});
@@ -80,7 +124,7 @@ sealed class Launcher : Form {
         token.Enabled=save.Enabled=run.Enabled=true;
         run.Text="Bot を起動"; demo.Text="デモを試す";
         save.Checked=File.Exists(Data);
-        note.Text=save.Checked?"空欄なら保存済みのトークンを使います。\n保存を解除するには終了後に token.dpapi を削除します。":"初めての方はガイドをご覧ください。\nデモは Discord に接続せずに試せます。";
+        note.Text=save.Checked?"空欄なら保存済みのトークンを使います。\n保存を解除するには終了後に token.dpapi を削除します。":"トークンの取得方法は初回設定ガイドをご覧ください。\n音量や出力先の確認だけなら、デモをすぐに試せます。";
     }
     static byte[] Protect(string value) {
         return ProtectedData.Protect(Encoding.UTF8.GetBytes(value),null,DataProtectionScope.CurrentUser);

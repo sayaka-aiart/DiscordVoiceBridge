@@ -24,7 +24,7 @@ class Check {
         }
     }
     static void Require(bool value,string error) { if(!value)throw new Exception(error); }
-    [STAThread] static void Main() {
+    [STAThread] static void Main(string[] args) {
         Require(!File.Exists("token.dpapi"),"Use a fresh extraction");
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
@@ -38,6 +38,7 @@ class Check {
                 bmp.Save("preview.png",System.Drawing.Imaging.ImageFormat.Png);
             }
         }
+        if(Array.IndexOf(args,"--preview")>=0)return;
         string placeholder="local QA "+Guid.NewGuid();
         File.WriteAllBytes("token.dpapi",(byte[])Call("Protect",placeholder));
         Require((string)Call("ReadSaved")==placeholder,"DPAPI");
