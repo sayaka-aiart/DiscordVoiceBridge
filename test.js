@@ -149,3 +149,93 @@ test(
     await page.locator(".row").first().waitFor({ state: "detached" });
   },
 );
+
+const { register, handle } = require("./commands");
+const {
+  ChannelType,
+  MessageFlags,
+  ApplicationCommandType,
+} = require("discord.js");
+const { EventEmitter } = require("node:events");
+test("register only missing slash commands", async () => {
+  const existing = [{ name: "other", type: ApplicationCommandType.ChatInput }];
+  const guild = {
+    commands: {
+      fetch: async () => existing,
+      create: async (c) =>
+        existing.push({ ...c, type: ApplicationCommandType.ChatInput }),
+    },
+  };
+  await register(guild);
+  await register(guild);
+  assert.deepEqual(
+    existing.map((c) => c.name),
+    ["other", "join", "leave"],
+  );
+});
+test("voice commands respect caller channel, connection readiness and leave", async () => {
+  let vc = null,
+    active = "",
+    stops = 0;
+  const bridge = {
+    current: () => active,
+    connection: () => vc,
+    ready: () => vc?.state.status === "ready",
+    join(id) {
+      active = id;
+      vc = new EventEmitter();
+      vc.state = { status: "connecting" };
+      return vc;
+    },
+    leave() {
+      vc = null;
+      active = "";
+      stops++;
+    },
+  };
+  const voices = new Map();
+  const guild = {
+    voiceStates: { cache: voices },
+    channels: {
+      cache: new Map(
+        ["a", "b"].map((id) => [id, { type: ChannelType.GuildVoice }]),
+      ),
+    },
+  };
+  const run = (commandName) =>
+    handle(
+      {
+        commandName,
+        guild,
+        user: { id: "caller" },
+        isChatInputCommand: () => true,
+        inCachedGuild: () => true,
+        deferReply: async (o) => assert.equal(o.flags, MessageFlags.Ephemeral),
+        editReply: async (o) => o.content,
+      },
+      bridge,
+    );
+  assert.match(await run("join"), /先に/);
+  voices.set("caller", { channelId: "a" });
+  const joined = run("join");
+  await sleep(0);
+  assert.equal(active, "a");
+  assert.match(await run("join"), /接続中/);
+  vc.state.status = "ready";
+  vc.emit("ready");
+  assert.match(await joined, /参加しました/);
+  assert.match(await run("join"), /すでに/);
+  voices.set("caller", { channelId: "b" });
+  for (const cmd of ["join", "leave"]) assert.match(await run(cmd), /別の/);
+  assert.equal(active, "a");
+  voices.set("caller", { channelId: "a" });
+  assert.match(await run("leave"), /退出しました/);
+  assert.equal(stops, 1);
+  assert.equal(active, "");
+  assert.match(await run("leave"), /参加していません/);
+  const failed = run("join");
+  await sleep(0);
+  vc.emit("error", new Error("connection failed"));
+  assert.match(await failed, /参加できません/);
+  assert.equal(active, "");
+});

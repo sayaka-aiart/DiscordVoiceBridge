@@ -95,6 +95,7 @@ function join(id) {
   setTimeout(() => {
     if (vc.state.status !== Status.Ready) failed();
   }, 25000).unref();
+  return vc;
 }
 function ready() {
   return !!selected && (demo || connection?.state.status === Status.Ready);
@@ -127,6 +128,24 @@ client.on(Events.Error, () => {
 client.on(Events.ShardDisconnect, () => {
   if (selected) leave();
 });
+if (!demo)
+  require("./commands").install(
+    client,
+    {
+      current: () => selected,
+      connection: () => connection,
+      ready,
+      join(id) {
+        message = "";
+        return join(id);
+      },
+      leave,
+    },
+    (error) => {
+      message = error;
+      console.warn(error);
+    },
+  );
 function state() {
   return {
     demo,
