@@ -11,7 +11,7 @@ root = Path(__file__).resolve().parents[1]
 os.chdir(root)
 target = root / "target"
 target.mkdir(exist_ok=True)
-out = root / "dist/1.1.0"
+out = root / "dist/1.2.0"
 out.mkdir(parents=True,exist_ok=True)
 stage = Path(tempfile.mkdtemp(dir=target, prefix="zip-")) / "DiscordVoiceBridge"
 app = stage / "app"
@@ -76,7 +76,7 @@ shutil.copyfile("LICENSE",stage/"LICENSE")
 shutil.copyfile("API.md",stage/"API.md")
 (stage/"examples").mkdir()
 shutil.copyfile("examples/receive.js",stage/"examples/receive.js")
-archive=out/"DiscordVoiceBridge-1.1.0-win-x64.zip"
+archive=out/"DiscordVoiceBridge-1.2.0-win-x64.zip"
 with zipfile.ZipFile(stage.parent/"bundle.zip","w",zipfile.ZIP_DEFLATED,compresslevel=6) as bundle:
     for f in sorted(stage.rglob("*")):
         if not f.is_file(): continue

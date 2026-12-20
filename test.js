@@ -43,10 +43,12 @@ test("8 Opus subscriptions → 8 independent shared memory readers", async (t) =
     });
   }
   await until(() => channels.every((c) => c.ready));
-  assert.throws(() => routes.start({ id: "9", name: "duplicate" }, 1));
-  const other = new Routes((e) => errors.push(e));
-  t.after(() => other.clear());
-  other.start({ id: "x", name: "busy" }, 1);
+  assert.throws(() => routes.start({ id: "9", name: "out of range" }, 17));
+  const other = spawn(exe, ["write", "15", "external"], { windowsHide: true });
+  t.after(() => other.kill());
+  await once(other.stdout, "data");
+  routes.start({ id: "1", name: "話者1" }, 15);
+  assert.equal(routes.active.get("1").slot, 1);
   await until(() => errors.length);
   assert.match(errors.shift(), /使用中/);
   for (const c of channels) {
@@ -137,9 +139,14 @@ test(
       await page
         .locator(".row select")
         .evaluateAll((nodes) => nodes.map((n) => +n.value)),
-      [1, 2, 3, 4, 5, 6, 7, 8],
+      Array(8).fill(0),
     );
     await page.locator(".row select").first().selectOption("16");
+    await page.waitForFunction(
+      () =>
+        !document.querySelector(".row select").disabled &&
+        document.querySelector(".row select").value === "16",
+    );
     await page.locator(".obs").first().check();
     await page.getByText("読取待ち").waitFor();
     assert.equal(await page.locator(".row select").first().inputValue(), "16");
@@ -178,6 +185,34 @@ test(
     await page.setViewportSize({ width: 1120, height: 930 });
     await fit();
     await page.screenshot({ path: "target/demo.png", fullPage: true });
+    const member = (id) => page.locator('.row[data-id="' + id + '"]');
+    await member(2).locator("select").selectOption("16");
+    await page.locator(".group .row").nth(1).waitFor();
+    await member(3).locator("select").selectOption("16");
+    await page.locator(".group .row").nth(2).waitFor();
+    await page.getByText("3人中 2人を出力").waitFor();
+    assert.equal(await member(3).locator(".obs").isChecked(), false);
+    assert.equal(await member(3).locator(".ws").isChecked(), true);
+    const field = page.locator(".group-name");
+    await field.fill("赤チーム");
+    await page.waitForTimeout(300);
+    assert.equal(await field.inputValue(), "赤チーム");
+    await field.press("Enter");
+    await page.waitForFunction(
+      () => document.querySelector(".group-name").defaultValue === "赤チーム",
+    );
+    await page.waitForFunction(() =>
+      document.querySelector(".mix-db").textContent.match(/-\d+/),
+    );
+    await page.screenshot({ path: "target/group.png", fullPage: true });
+    await page.setViewportSize({ width: 375, height: 800 });
+    await fit();
+    await page.screenshot({ path: "target/group-mobile.png", fullPage: true });
+    await member(3).locator("select").selectOption("0");
+    await page.getByText("2人中 2人を出力").waitFor();
+    await member(2).locator("select").selectOption("1");
+    await page.locator(".group").waitFor({ state: "detached" });
+    assert.equal(await member(2).locator(".obs").isChecked(), true);
     await page.setViewportSize({ width: 375, height: 800 });
     await fit();
     await page.screenshot({ path: "target/mixer-mobile.png" });
@@ -508,4 +543,111 @@ test("one Discord subscription survives independent OBS and WS switches", async 
   assert.equal(closed, 2);
   assert.equal(routes.active.size, 0);
   assert.deepEqual(errors, []);
+});
+
+test("group mix reaches a single shared memory slot; rename, isolate WS, move and remove", async (t) => {
+  const errors = [],
+    received = new Map();
+  const routes = new Routes((msg) => errors.push(msg), {
+    open: ({ id }) => ({
+      push(pcm) {
+        received.set(id, Buffer.from(pcm));
+      },
+      close() {},
+    }),
+  });
+  const a = { id: "21", name: "A" },
+    b = { id: "22", name: "B" };
+  routes.start(a, 9);
+  routes.start(b, 9);
+  routes.startWS(a);
+  routes.startWS(b);
+  const reader = spawn(exe, ["read", "9"], { windowsHide: true });
+  t.after(() => {
+    reader.kill();
+    routes.clear();
+  });
+  const chunks = [];
+  reader.stdout.on("data", (buf) => chunks.push(buf));
+  await until(() => routes.active.get("21")?.status === "読取中");
+  routes.rename(9, "赤チーム");
+  const label = () =>
+    require("node:child_process")
+      .execFileSync(exe, ["label", "9"], {
+        encoding: "utf8",
+        windowsHide: true,
+      })
+      .trim();
+  await sleep(60);
+  assert.equal(label(), "赤チーム");
+  assert.equal(routes.outputs.size, 1);
+  assert.equal(routes.groups()[0].level > -60, true);
+  function amplitude(pcm, freq, step, read) {
+    let re = 0,
+      im = 0;
+    const count = pcm.length / step;
+    for (let i = 0; i < count; i++) {
+      const angle = (2 * Math.PI * freq * i) / 48000;
+      re += read(i * step) * Math.cos(angle);
+      im += read(i * step) * Math.sin(angle);
+    }
+    return (2 * Math.hypot(re, im)) / count;
+  }
+  function power(buf, freq) {
+    // 50 ms contains exactly 22 or 24 cycles. Measure each window
+    // independently so phase changes after a silence cannot cancel the tone.
+    const size = 2400 * 8;
+    const windows = [];
+    for (let pos = 0; pos + size <= buf.length; pos += size) {
+      const part = buf.subarray(pos, pos + size);
+      windows.push(amplitude(part, freq, 8, (i) => part.readFloatLE(i)));
+    }
+    assert.ok(windows.length >= 4);
+    return windows.sort((a, b) => a - b)[Math.floor(windows.length / 2)];
+  }
+  chunks.length = 0;
+  await sleep(420);
+  const both = Buffer.concat(chunks);
+  for (const freq of [440, 480]) assert.ok(power(both, freq) > 0.009);
+  for (const [id, own, other] of [
+    ["21", 440, 480],
+    ["22", 480, 440],
+  ]) {
+    const pcm = received.get(id);
+    const measure = (f) => amplitude(pcm, f, 4, (i) => pcm.readInt16LE(i));
+    assert.ok(measure(own) > measure(other) * 2);
+  }
+  routes.assign(b, 10);
+  assert.equal(label(), "A");
+  assert.equal(routes.outputs.size, 2);
+  await sleep(100);
+  chunks.length = 0;
+  await sleep(400);
+  const onlyA = Buffer.concat(chunks);
+  assert.ok(power(onlyA, 440) > power(onlyA, 480) * 5);
+  assert.equal(reader.exitCode, null);
+  routes.stop("21");
+  routes.stop("22");
+  assert.equal(routes.outputs.size, 0);
+  assert.deepEqual(errors, []);
+});
+
+test("16 occupied slots still allow explicit grouping; selection alone sends no audio", (t) => {
+  const routes = new Routes((msg) => assert.fail(msg));
+  t.after(() => routes.clear());
+  const person = (i) => ({ id: String(i), name: "テスト" + i });
+  for (let i = 1; i <= 16; i++) routes.start(person(i), "auto");
+  assert.equal(routes.outputs.size, 16);
+  assert.throws(() => routes.start(person(17), "auto"), /空き枠/);
+  routes.assign(person(17), 3);
+  assert.equal(routes.active.has("17"), false);
+  routes.start(person(17), 3);
+  assert.equal(routes.outputs.size, 16);
+  assert.equal(routes.active.size, 17);
+  assert.equal(routes.active.get("17").obs, routes.active.get("3").obs);
+  routes.stopObs("6");
+  routes.start(person(18), "auto");
+  assert.equal(routes.active.get("18").slot, 6);
+  routes.clear();
+  assert.equal(routes.groups().length, 0);
 });

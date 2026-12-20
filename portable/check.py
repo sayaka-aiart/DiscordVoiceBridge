@@ -7,7 +7,7 @@ import zipfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-archive = root / "dist/1.1.0/DiscordVoiceBridge-1.1.0-win-x64.zip"
+archive = root / "dist/1.2.0/DiscordVoiceBridge-1.2.0-win-x64.zip"
 check = Path(tempfile.mkdtemp(prefix="音声 ZIP ")) / "DiscordVoiceBridge"
 print(check,flush=True)
 assert (archive.parent/"SHA256SUMS.txt").read_text().split()[0]==hashlib.sha256(archive.read_bytes()).hexdigest()
@@ -61,6 +61,16 @@ with subprocess.Popen([node,"app.js","--portable","--demo"],cwd=check/"app",
         control("route",slot=1,**person)
         assert participants()==[]
         control("ws",enabled=True,**person)
+        second=dict(room="demo",id="2")
+        control("route",slot=1,**second)
+        control("rename",room="demo",slot=1,name="赤チーム")
+        time.sleep(.3)
+        grouped=control("assign",room="demo",id="3",slot=1)
+        assert len(grouped["groups"])==1 and grouped["groups"][0]["level"]>-60
+        assert grouped["groups"][0]["name"]=="赤チーム"
+        assert participants()==["1"]
+        print("Portable OBS group + individual WebSocket OK")
+        control("route",slot=0,**second)
         control("route",slot=0,**person)
         assert participants()==["1"]
         with subprocess.Popen([node,"examples/receive.js","1","--continuous"],cwd=check,

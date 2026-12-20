@@ -175,11 +175,13 @@ function state() {
     message,
     channels: channels(),
     external: api.status(),
+    groups: routes.groups(),
     people: people().map((p) => {
       const r = routes.active.get(p.id);
       return {
         ...p,
         slot: r?.slot,
+        assigned: routes.assigned.get(p.id)?.slot,
         ws: !!r?.ws,
         speaking: !!r?.ws?.active,
         status: r?.status,
@@ -188,7 +190,7 @@ function state() {
     }),
   };
 }
-function change({ action, id, slot, room, enabled }) {
+function change({ action, id, slot, room, enabled, name }) {
   message = "";
   if (action === "leave") return leave();
   if (action === "join") return join(id);
@@ -205,6 +207,12 @@ function change({ action, id, slot, room, enabled }) {
       throw Error("参加者を確認してください");
     if (!enabled) return routes.stopWS(id);
     return routes.startWS(person, connection?.receiver);
+  }
+  if (action === "rename") return routes.rename(slot, name);
+  if (action === "assign") {
+    const person = people().find((p) => p.id === id);
+    if (!person) throw Error("参加者が見つかりません");
+    return routes.assign(person, slot, connection?.receiver);
   }
   if (action !== "route") throw Error("操作を確認してください");
   if (slot === 0) return routes.stopObs(id);

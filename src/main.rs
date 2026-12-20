@@ -18,6 +18,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let base = std::env::var("VTC_LINK_BASE").unwrap_or(link::DEFAULT_BASE.into());
     let channel = link::person(slot);
+    if mode == "label" {
+        let r = Reader::open(&base, &channel).ok_or("no writer")?;
+        println!("{}", r.label().unwrap_or_default());
+        return Ok(());
+    }
     if mode == "read" {
         let mut r = Reader::open(&base, &channel).ok_or("no writer")?;
         let mut out = io::stdout().lock();
@@ -58,8 +63,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     println!("ready");
-    playback::run(w, rx, |wanted| {
-        println!("{}", if wanted { "reading" } else { "idle" })
+    let mut queue = playback::Queue::default();
+    let mut last = None;
+    playback::run(w, |writer, late| {
+        if late {
+            queue = playback::Queue::default();
+        }
+        loop {
+            match rx.try_recv() {
+                Ok(frame) => queue.push(frame),
+                Err(mpsc::TryRecvError::Empty) => break,
+                Err(mpsc::TryRecvError::Disconnected) => return None,
+            }
+        }
+        let wanted = writer.wanted();
+        if last != Some(wanted) {
+            println!("{}", if wanted { "reading" } else { "idle" });
+            last = Some(wanted);
+        }
+        Some(queue.pop().unwrap_or([0; COUNT]))
     });
     Ok(())
 }

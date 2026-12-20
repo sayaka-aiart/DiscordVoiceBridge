@@ -304,7 +304,7 @@
     .row:hover {
       background-color: #f6f2e7;
     }
-    input {
+    input[type="checkbox"] {
       appearance: none;
       border-radius: 4px;
       width: 36px;
@@ -317,7 +317,7 @@
       background: #eeece3;
       box-shadow: 0 2px 0 #bcb9ae;
     }
-    input:before {
+    input[type="checkbox"]:before {
       content: "";
       width: 13px;
       height: 3px;
@@ -429,6 +429,7 @@
       color: #21613d;
     }
     .row select {
+      min-width: 0;
       width: 100%;
       font:
         600 14px "Yu Gothic UI",
@@ -699,6 +700,166 @@
         margin: 0;
       }
     }
+
+    .group-help {
+      font-size: 13px;
+      color: #56554f;
+      margin: 0 0 12px;
+    }
+    .group {
+      background: #e4e1d7;
+      border: 1px solid #bdb9aa;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 0 0 16px;
+      box-shadow: 0 2px 0 #c7c4b7;
+    }
+    .group-head {
+      display: grid;
+      grid-template-columns: auto minmax(140px, 1fr) minmax(140px, 1.25fr) auto;
+      align-items: center;
+      gap: 18px;
+      padding: 14px 16px;
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .slot-tag {
+      background: var(--hot);
+      color: #201c17;
+      padding: 7px 11px;
+      border-radius: 5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .group-head label,
+    .mix {
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+    }
+    .group-head small,
+    .mix-title {
+      font-size: 11px;
+      color: #e1ddd0;
+      letter-spacing: 0.04em;
+    }
+    .group-name {
+      min-width: 0;
+      width: 100%;
+      height: 34px;
+      padding: 4px 10px;
+      border: 1px solid #77756a;
+      background: #3a3a33;
+      color: #fff;
+      border-radius: 5px;
+      font:
+        700 16px "Yu Gothic UI",
+        sans-serif;
+    }
+    .group-name:focus {
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .mix-title {
+      display: flex;
+      justify-content: space-between;
+    }
+    .mix .bar {
+      height: 18px;
+      border-color: #10100f;
+    }
+    .summary {
+      font-size: 12px;
+      line-height: 1.9;
+      white-space: nowrap;
+      text-align: right;
+    }
+    .summary b {
+      color: #ffba75;
+    }
+    .members {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+      gap: 10px;
+      padding: 10px;
+    }
+    .members .row {
+      border-radius: 6px;
+      border: 1px solid #c8c5b8;
+      display: grid;
+      background: var(--paper);
+      box-shadow: none;
+      grid-template-columns: 44px 68px minmax(0, 1fr) 72px;
+      gap: 9px 5px;
+      padding: 13px 12px;
+      min-width: 0;
+    }
+    .members .row:has(.obs:checked) {
+      border-top: 3px solid var(--hot);
+      padding-top: 11px;
+    }
+    .members .name {
+      grid-area: 1/1/2/4;
+    }
+    .members .name small {
+      overflow-wrap: anywhere;
+      font-size: 11px;
+    }
+    .members select {
+      grid-area: 1/4;
+    }
+    .members .level {
+      grid-area: 2/1/3/5;
+    }
+    .members .auto {
+      grid-area: 3/3/4/5;
+      justify-self: end;
+    }
+    .members .state {
+      display: none;
+    }
+    .members .route-label {
+      grid-area: 3/1;
+      align-self: start;
+    }
+    .members .external {
+      grid-area: 3/2;
+    }
+    .members .caption {
+      display: block;
+    }
+    .members .activity {
+      display: block;
+      min-height: 12px;
+    }
+    .members .route-label input {
+      height: 25px;
+    }
+    #desk:has(#rows:empty):has(#empty[hidden]) {
+      display: none;
+    }
+    @media (max-width: 680px) {
+      .group-head {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 9px 12px;
+        padding: 12px;
+      }
+      .mix {
+        grid-area: 2/1/3/3;
+      }
+      .summary {
+        grid-area: 3/1/4/3;
+        display: flex;
+        justify-content: space-between;
+      }
+      .members {
+        gap: 8px;
+        padding: 8px;
+      }
+      .group-help {
+        font-size: 12px;
+      }
+    }
   </style>
   <main>
     <header>
@@ -743,6 +904,10 @@
       <h2>参加者</h2>
       <span id="count"></span>
     </div>
+    <p class="group-help" id="group-help">
+      右端で同じ枠を選ぶとグループになります。OBSにチェックした人の声だけをまとめて送ります。
+    </p>
+    <div id="groups"></div>
     <div id="desk">
       <div class="columns">
         <span>OBS</span><span>WebSocket</span><span>名前 ／ ID</span
@@ -767,6 +932,32 @@
         >　画面を閉じても出力は続きます。全員の出力を止めるには「退出する」を押してください。
       </div>
     </footer>
+    <template id="group-template">
+      <section class="group">
+        <div class="group-head">
+          <span class="slot-tag"></span>
+          <label
+            ><small>グループ名 ・ OBSの枠に表示</small
+            ><input
+              class="group-name"
+              type="text"
+              maxlength="64"
+              autocomplete="off"
+          /></label>
+          <div class="mix">
+            <div class="mix-title">
+              <span>合成レベル</span><span class="mix-db"></span>
+            </div>
+            <div class="bar"><i></i></div>
+          </div>
+          <div class="summary">
+            <b></b>
+            <div></div>
+          </div>
+        </div>
+        <div class="members"></div>
+      </section>
+    </template>
     <template id="item"
       ><div class="row">
         <label class="route-label"
@@ -797,11 +988,16 @@
       el("ports").append(light);
       return light;
     });
+    const rows = new Map(),
+      panels = new Map();
+    let writing = 0;
     let state,
       version = 0,
       layout = "",
       options = "";
     async function request(data) {
+      if (!data && writing) return;
+      if (data) writing++;
       const current = ++version;
       try {
         const res = await fetch("/api", {
@@ -818,6 +1014,8 @@
         el("status").textContent = "操作に失敗しました";
         el("msg").textContent = e.message;
         layout = "";
+      } finally {
+        if (data) writing--;
       }
     }
     function render(s) {
@@ -851,7 +1049,13 @@
       room.disabled = !!s.selected;
       el("join").textContent = s.selected ? "退出する" : "参加する";
       el("join").disabled = !s.selected && !s.channels.length;
-      const used = s.people.map((p) => p.slot).filter(Boolean);
+      el("group-help").hidden = !s.people.length;
+      const used = [...new Set(s.people.map((p) => p.slot).filter(Boolean))];
+      const slots = Array.from({ length: 16 }, (_, i) => i + 1);
+      const free = slots.find((n) => !s.people.some((p) => p.assigned === n));
+      const groups = s.groups.filter(
+        (g) => s.people.filter((p) => p.assigned === g.slot).length > 1,
+      );
       el("count").textContent =
         s.people.length +
         " 人　/　OBS " +
@@ -867,27 +1071,59 @@
         s.ready,
         s.external.online,
         s.selected,
-        s.people.map((p) => [p.id, p.name, p.slot, p.ws]),
+        s.people.map((p) => [p.id, p.name, p.assigned, p.slot, p.ws]),
       ]);
       if (next !== layout) {
         layout = next;
         ports.forEach((lamp, index) => {
-          const person = s.people.find((p) => p.slot === index + 1);
-          lamp.classList.toggle("used", !!person);
-          lamp.title = "枠 " + (index + 1) + "　" + (person?.name ?? "未使用");
-          lamp.setAttribute("aria-label", lamp.title);
+          lamp.classList.toggle("used", used.includes(index + 1));
+          lamp.title = "枠 " + (index + 1) + "　未使用";
         });
-        const chosen = new Map(
-          [...el("rows").children].map((row) => [
-            row.dataset.id,
-            +row.querySelector("select").value,
-          ]),
-        );
+        rows.clear();
         el("rows").replaceChildren();
-        const available = Array.from({ length: 16 }, (_, i) => i + 1).filter(
-          (n) => !used.includes(n),
-        );
-        const suggested = new Set(available);
+        for (const [n, panel] of panels) {
+          if (!groups.some((g) => g.slot === n)) {
+            panel.remove();
+            panels.delete(n);
+          }
+        }
+        for (const g of groups) {
+          let panel = panels.get(g.slot);
+          if (!panel) {
+            panel =
+              el("group-template").content.firstElementChild.cloneNode(true);
+            panel.dataset.slot = g.slot;
+            panel.querySelector(".slot-tag").textContent =
+              "枠 " + String(g.slot).padStart(2, "0");
+            const field = panel.querySelector(".group-name");
+            field.value = g.name;
+            field.ariaLabel = "枠 " + g.slot + " のグループ名";
+            field.onkeydown = (e) => {
+              if (e.isComposing) return;
+              if (e.key === "Enter") {
+                e.preventDefault();
+                field.blur();
+              }
+              if (e.key === "Escape") {
+                field.value = field.defaultValue;
+                field.blur();
+              }
+            };
+            field.onchange = () =>
+              request({
+                action: "rename",
+                room: s.selected,
+                slot: g.slot,
+                name: field.value,
+              });
+            panels.set(g.slot, panel);
+            const after = [...el("groups").children].find(
+              (x) => +x.dataset.slot > g.slot,
+            );
+            el("groups").insertBefore(panel, after || null);
+          }
+          panel.querySelector(".members").replaceChildren();
+        }
         for (const p of s.people) {
           const row = el("item").content.firstElementChild.cloneNode(true);
           row.dataset.id = p.id;
@@ -912,18 +1148,34 @@
           };
           box.ariaLabel = p.name + " をOBSに出力";
           select.ariaLabel = p.name + " の枠";
-          for (const n of p.slot ? [p.slot] : available)
-            select.add(new Option("枠 " + n, n));
-          if (!p.slot && available.length) {
-            const slot = suggested.has(chosen.get(p.id))
-              ? chosen.get(p.id)
-              : (suggested.values().next().value ?? available[0]);
-            select.value = slot;
-            suggested.delete(slot);
+          if (!p.slot)
+            select.add(new Option(free || p.assigned ? "自動" : "空きなし", 0));
+          for (const n of slots) {
+            const other = s.people.some(
+              (q) => q.assigned === n && q.id !== p.id,
+            );
+            select.add(
+              new Option(
+                "枠 " + n + (other && n !== p.assigned ? " ・ 合流" : ""),
+                n,
+              ),
+            );
           }
+          select.value = p.assigned || 0;
+          select.disabled = !s.ready;
+          select.onchange = () => {
+            layout = "";
+            request({
+              action: "assign",
+              room: s.selected,
+              id: p.id,
+              slot: +select.value,
+            });
+          };
           box.checked = !!p.slot;
-          box.disabled = !s.ready || (!p.slot && !available.length);
-          select.disabled = !!p.slot || !available.length;
+          box.disabled = !s.ready || (!p.assigned && !free);
+          if (!p.assigned && !free)
+            box.title = "既存の枠を選んでグループに追加してください";
           box.onchange = () => {
             box.disabled = true;
             layout = "";
@@ -931,7 +1183,7 @@
               action: "route",
               room: s.selected,
               id: p.id,
-              slot: box.checked ? +select.value : 0,
+              slot: box.checked ? p.assigned || "auto" : 0,
             });
           };
           const auto = row.querySelector(".auto");
@@ -944,11 +1196,35 @@
               slot: p.slot,
               enabled: auto.getAttribute("aria-pressed") !== "true",
             });
-          el("rows").append(row);
+          rows.set(p.id, row);
+          (
+            panels.get(p.assigned)?.querySelector(".members") || el("rows")
+          ).append(row);
         }
       }
-      s.people.forEach((p, i) => {
-        const row = el("rows").children[i];
+      for (const g of s.groups) {
+        ports[g.slot - 1].title = "枠 " + g.slot + "　" + g.name;
+      }
+      for (const g of groups) {
+        const panel = panels.get(g.slot);
+        const field = panel.querySelector(".group-name");
+        field.defaultValue = g.name;
+        if (document.activeElement !== field && field.value !== g.name)
+          field.value = g.name;
+        const members = s.people.filter((p) => p.assigned === g.slot);
+        panel.querySelector(".summary b").textContent =
+          members.length +
+          "人中 " +
+          members.filter((p) => p.slot).length +
+          "人を出力";
+        panel.querySelector(".summary div").textContent = "OBS " + g.status;
+        panel.querySelector(".mix-db").textContent =
+          (g.level <= -60 ? "−∞" : g.level) + " dBFS";
+        panel.querySelector(".bar i").style.transform =
+          "translateX(" + ((g.level + 60) / 60) * 100 + "%)";
+      }
+      s.people.forEach((p) => {
+        const row = rows.get(p.id);
         const db = p.level ?? -60;
         row.querySelector(".bar i").style.transform =
           "translateX(" + ((db + 60) / 60) * 100 + "%)";
