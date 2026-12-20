@@ -11,7 +11,7 @@ root = Path(__file__).resolve().parents[1]
 os.chdir(root)
 target = root / "target"
 target.mkdir(exist_ok=True)
-out = root / "dist/1.0.1"
+out = root / "dist/1.1.0"
 out.mkdir(parents=True,exist_ok=True)
 stage = Path(tempfile.mkdtemp(dir=target, prefix="zip-")) / "DiscordVoiceBridge"
 app = stage / "app"
@@ -33,7 +33,7 @@ if not license_file.read_bytes().startswith(b"Node.js is licensed"):
     raise RuntimeError("Node license unavailable")
 shutil.copyfile(license_file,notices/"Node.txt")
 
-for name in ("app.js","commands.js","routes.js","levels.js","index.html",
+for name in ("app.js","audio-api.js","commands.js","routes.js","levels.js","index.html",
              "package.json","package-lock.json"):
     shutil.copyfile(name,app/name)
 subprocess.run([shutil.which("npm.cmd"),"ci","--omit=dev","--ignore-scripts","--no-audit",
@@ -72,7 +72,10 @@ subprocess.run([csc,"/nologo","/codepage:65001","/win32icon:"+str(icon),"/target
                 "/reference:System.Security.dll","/out:"+str(stage/"DiscordVoiceBridge.exe"),
                 root/"portable/Launcher.cs",root/"portable/Artwork.cs"],check=True)
 shutil.copyfile("portable/使い方.html",stage/"使い方.html")
-archive=out/"DiscordVoiceBridge-1.0.1-win-x64.zip"
+shutil.copyfile("API.md",stage/"API.md")
+(stage/"examples").mkdir()
+shutil.copyfile("examples/receive.js",stage/"examples/receive.js")
+archive=out/"DiscordVoiceBridge-1.1.0-win-x64.zip"
 with zipfile.ZipFile(stage.parent/"bundle.zip","w",zipfile.ZIP_DEFLATED,compresslevel=6) as bundle:
     for f in sorted(stage.rglob("*")):
         if not f.is_file(): continue

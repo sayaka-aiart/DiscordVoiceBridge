@@ -276,7 +276,7 @@
     .columns {
       display: grid;
       grid-template-columns:
-        46px minmax(146px, 1.1fr) minmax(160px, 1.65fr)
+        40px 74px minmax(146px, 1.1fr) minmax(160px, 1.65fr)
         126px 87px 80px;
       gap: 14px;
       align-items: center;
@@ -289,7 +289,7 @@
       font-weight: bold;
       background: #f6f3eb;
     }
-    .columns span:nth-child(4) {
+    .columns span:nth-child(5) {
       text-align: center;
     }
     .row {
@@ -507,7 +507,7 @@
         gap: 8px;
         padding-inline: 12px;
         grid-template-columns:
-          38px minmax(135px, 1fr) minmax(140px, 1.4fr)
+          36px 66px minmax(123px, 1fr) minmax(130px, 1.4fr)
           115px 72px 72px;
       }
       .rack {
@@ -518,7 +518,7 @@
         gap: 12px;
       }
     }
-    @media (max-width: 740px) {
+    @media (max-width: 790px) {
       main {
         width: 94%;
         padding: 14px 0;
@@ -557,26 +557,43 @@
         font-size: 14px;
       }
       .row {
-        grid-template-columns: 36px 1fr 72px 74px;
-        gap: 9px;
-        padding: 14px 10px;
+        grid-template-columns: 48px 76px 1fr 74px;
+        gap: 10px 6px;
+        padding: 12px 10px;
       }
-      .state {
-        grid-column: 3;
-        grid-row: 1;
+      .name {
+        grid-area: 1/1/2/4;
       }
       .row select {
         grid-area: 1/4;
       }
-      .name {
-        grid-column: 2/3;
-      }
       .level {
-        grid-area: 2/1/3/3;
+        grid-area: 2/1/3/5;
       }
       .auto {
-        grid-area: 2/3/3/5;
-        justify-content: flex-end;
+        grid-area: 3/3/4/5;
+        justify-self: end;
+      }
+      .state {
+        grid-area: 4/1/5/5;
+      }
+      .state:after {
+        content: "（OBS）";
+      }
+      .route-label {
+        grid-area: 3/1;
+      }
+      .route-label.external {
+        grid-area: 3/2;
+      }
+      .route-label .caption {
+        display: block;
+      }
+      .route-label .activity {
+        display: none;
+      }
+      .row[data-ws="true"] .route-label.external .activity {
+        display: block;
       }
       .columns {
         display: none;
@@ -605,28 +622,81 @@
         gap: 2px;
       }
     }
-    @media (max-width: 395px) {
-      .row {
-        grid-template-columns: 34px 1fr 70px;
+    .route-label {
+      display: grid;
+      justify-items: center;
+      gap: 3px;
+      font:
+        600 11px "Segoe UI",
+        sans-serif;
+      cursor: pointer;
+    }
+    .caption {
+      display: none;
+    }
+    .columns span:first-child,
+    .columns span:nth-child(2) {
+      text-align: center;
+    }
+    .external input:checked {
+      background: #87cbdb;
+      box-shadow: inset 0 2px 1px #599faf;
+      border-color: #438193;
+    }
+    .activity {
+      color: #2c6674;
+      font-size: 11px;
+      line-height: 1.1;
+    }
+    .activity:empty {
+      display: none;
+    }
+    .row[data-ws="true"]:not(:has(.obs:checked)) {
+      background: #edf8f9;
+      box-shadow: inset 4px 0 #438193;
+    }
+    .api-info {
+      display: flex;
+      align-items: center;
+      gap: 9px 18px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      margin-top: 14px;
+      border: 1px solid #c9c6b9;
+      font-size: 13px;
+      background: #fffdf6;
+    }
+    #endpoint {
+      font: 13px var(--mono);
+      user-select: all;
+      overflow-wrap: anywhere;
+    }
+    #copy {
+      font-size: 12px;
+      background: var(--ground);
+      border: 1px solid #bbb9ae;
+      border-radius: 4px;
+      padding: 5px 12px;
+    }
+    #clients {
+      margin-left: auto;
+      color: #31565d;
+    }
+    #clients[data-error="true"] {
+      color: #a02d09;
+    }
+    @media (max-width: 790px) {
+      .caption {
+        display: block;
       }
-      .name {
-        grid-column: 2;
+      #count {
+        font-size: 12px;
       }
-      .row select {
-        grid-area: 1/3;
+      .countline {
+        flex-wrap: wrap;
       }
-      .level {
-        grid-area: 2/1/3/4;
-      }
-      .state {
-        grid-area: 3/1/4/3;
-      }
-      .auto {
-        grid-area: 3/2/4/4;
-        justify-self: end;
-      }
-      .gain {
-        white-space: nowrap;
+      #clients {
+        margin: 0;
       }
     }
   </style>
@@ -659,20 +729,25 @@
         </div>
       </div>
       <div>
-        <span class="section">使用中の枠<em>OUTPUT</em></span>
+        <span class="section">OBS 使用枠<em>OUTPUT</em></span>
         <div id="ports" aria-label="使用中の枠"></div>
       </div>
     </div>
     <p id="hint"></p>
     <div id="msg" role="alert"></div>
+    <div class="api-info">
+      <strong>WebSocket</strong><span id="endpoint"></span
+      ><button id="copy">URLをコピー</button><span id="clients"></span>
+    </div>
     <div class="countline">
       <h2>参加者</h2>
       <span id="count"></span>
     </div>
     <div id="desk">
       <div class="columns">
-        <span>出力</span><span>名前 ／ ID</span><span>ピークレベル　dBFS</span
-        ><span>自動音量調整</span><span>読み取り</span><span>出力枠</span>
+        <span>OBS</span><span>WebSocket</span><span>名前 ／ ID</span
+        ><span>ピークレベル　dBFS</span><span>自動音量調整</span
+        ><span>OBS受信</span><span>OBS枠</span>
       </div>
       <p id="empty">接続状況を確認しています。</p>
       <div id="rows"></div>
@@ -683,15 +758,26 @@
         参加者」を表示し、同じ枠を選んでください。
       </div>
       <div>
+        <a href="/guide#ws" target="_blank" rel="noopener"
+          >WebSocketの使い方 ↗</a
+        >　同じPC上のアプリが、選択した人の音声を受信できます。
+      </div>
+      <div>
         <strong>終了するとき</strong
         >　画面を閉じても出力は続きます。全員の出力を止めるには「退出する」を押してください。
       </div>
     </footer>
     <template id="item"
       ><div class="row">
-        <input type="checkbox" /><span class="name"
-          ><span></span><small></small
-        ></span>
+        <label class="route-label"
+          ><span class="caption">OBS</span><input type="checkbox" class="obs"
+        /></label>
+        <label class="route-label external"
+          ><span class="caption">WebSocket</span
+          ><input type="checkbox" class="ws" /><span
+            class="activity"
+          ></span></label
+        ><span class="name"><span></span><small></small></span>
         <div class="level">
           <div class="bar"><i></i></div>
           <div class="values">
@@ -736,12 +822,21 @@
     }
     function render(s) {
       el("status").textContent = s.status;
+      if (el("endpoint").textContent !== s.external.url)
+        el("endpoint").textContent = s.external.url;
+      el("clients").textContent =
+        s.external.error ||
+        (s.external.online
+          ? "接続 " + s.external.clients + " 件　/　16 kHz モノラル"
+          : "準備中");
+      el("clients").dataset.error = String(!!s.external.error);
+      el("copy").disabled = !s.external.online;
       el("status").dataset.mode = s.demo ? "demo" : s.ready ? "active" : "idle";
       el("join").dataset.in = String(!!s.selected);
       el("msg").textContent = s.message;
       el("hint").textContent = s.demo
         ? "テスト音が鳴ります。配信を止め、小音量でお試しください。"
-        : "音声を使うことに同意した人だけ、枠を選んで出力をオンにしてください。";
+        : "同意を得た人だけ出力してください。WebSocketをオンにすると、このPCの連携アプリが音声を受信できます。";
       const room = el("room"),
         key = JSON.stringify([s.channels, s.selected]);
       if (key !== options) {
@@ -758,15 +853,21 @@
       el("join").disabled = !s.selected && !s.channels.length;
       const used = s.people.map((p) => p.slot).filter(Boolean);
       el("count").textContent =
-        s.people.length + " 人　 /　出力 " + used.length + " 本";
+        s.people.length +
+        " 人　/　OBS " +
+        used.length +
+        " 本　/　WS " +
+        s.people.filter((p) => p.ws).length +
+        " 本";
       el("empty").hidden = !!s.people.length;
       el("empty").textContent = s.selected
         ? "参加者を待っています"
         : "チャンネルに参加すると、ここに参加者が表示されます。";
       const next = JSON.stringify([
         s.ready,
+        s.external.online,
         s.selected,
-        s.people.map((p) => [p.id, p.name, p.slot]),
+        s.people.map((p) => [p.id, p.name, p.slot, p.ws]),
       ]);
       if (next !== layout) {
         layout = next;
@@ -793,8 +894,23 @@
           row.querySelector(".name span").textContent = p.name;
           row.querySelector("small").textContent = "ID " + p.id;
           const select = row.querySelector("select"),
-            box = row.querySelector("input");
-          box.ariaLabel = p.name + " を出力";
+            box = row.querySelector(".obs");
+          const ws = row.querySelector(".ws");
+          row.dataset.ws = String(p.ws);
+          ws.checked = p.ws;
+          ws.disabled = !s.ready || (!p.ws && !s.external.online);
+          ws.ariaLabel = p.name + " をWebSocketに出力";
+          ws.onchange = () => {
+            ws.disabled = true;
+            layout = "";
+            request({
+              action: "ws",
+              room: s.selected,
+              id: p.id,
+              enabled: ws.checked,
+            });
+          };
+          box.ariaLabel = p.name + " をOBSに出力";
           select.ariaLabel = p.name + " の枠";
           for (const n of p.slot ? [p.slot] : available)
             select.add(new Option("枠 " + n, n));
@@ -807,7 +923,7 @@
           }
           box.checked = !!p.slot;
           box.disabled = !s.ready || (!p.slot && !available.length);
-          select.disabled = !!p.slot;
+          select.disabled = !!p.slot || !available.length;
           box.onchange = () => {
             box.disabled = true;
             layout = "";
@@ -836,14 +952,18 @@
         const db = p.level ?? -60;
         row.querySelector(".bar i").style.transform =
           "translateX(" + ((db + 60) / 60) * 100 + "%)";
-        row.querySelector(".db").textContent = p.slot
-          ? (db <= -60 ? "−∞" : db) + " dBFS"
-          : "出力なし";
+        row.querySelector(".activity").textContent = p.ws
+          ? p.speaking
+            ? "発話中"
+            : "待機"
+          : "";
+        row.querySelector(".db").textContent =
+          p.slot || p.ws ? (db <= -60 ? "−∞" : db) + " dBFS" : "出力なし";
         row.querySelector(".gain").textContent = p.auto
           ? "補正 " + (p.gainDb > 0 ? "+" : "") + p.gainDb.toFixed(1) + " dB"
           : "";
         const auto = row.querySelector(".auto");
-        auto.disabled = !p.slot;
+        auto.disabled = !p.slot && !p.ws;
         auto.setAttribute("aria-pressed", String(!!p.auto));
         auto.textContent = p.auto ? "自動調整 ON" : "自動調整 OFF";
         const label = row.querySelector(".state");
@@ -853,6 +973,15 @@
           (p.status === "読取中" ? "on" : p.slot ? "waiting" : "off");
       });
     }
+    el("copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(el("endpoint").textContent);
+        el("copy").textContent = "コピー済み";
+      } catch {
+        el("copy").textContent = "URLを選択してください";
+      }
+      setTimeout(() => (el("copy").textContent = "URLをコピー"), 1600);
+    };
     el("join").onclick = () =>
       request(
         state.selected

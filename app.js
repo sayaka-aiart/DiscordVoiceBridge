@@ -28,9 +28,11 @@ let message = "",
   selected = "",
   connection,
   status = demo ? "テストモード" : "ログイン中";
+const { AudioAPI } = require("./audio-api");
+const api = new AudioAPI(Number(host.split(":")[1]) + 1, host);
 const routes = new Routes((error) => {
   message = error;
-});
+}, api);
 const channels = () =>
   demo
     ? [{ id: "demo", name: "テストルーム" }]
@@ -172,11 +174,14 @@ function state() {
     ready: ready(),
     message,
     channels: channels(),
+    external: api.status(),
     people: people().map((p) => {
       const r = routes.active.get(p.id);
       return {
         ...p,
         slot: r?.slot,
+        ws: !!r?.ws,
+        speaking: !!r?.ws?.active,
         status: r?.status,
         ...r?.levels.snapshot(),
       };
@@ -194,8 +199,15 @@ function change({ action, id, slot, room, enabled }) {
       throw Error("出力中の枠を確認してください");
     return route.levels.setAuto(enabled);
   }
+  if (action === "ws") {
+    const person = people().find((p) => p.id === id);
+    if (!person || typeof enabled !== "boolean")
+      throw Error("参加者を確認してください");
+    if (!enabled) return routes.stopWS(id);
+    return routes.startWS(person, connection?.receiver);
+  }
   if (action !== "route") throw Error("操作を確認してください");
-  if (slot === 0) return routes.stop(id);
+  if (slot === 0) return routes.stopObs(id);
   const person = people().find((p) => p.id === id);
   if (!person) throw Error("参加者が見つかりません");
   routes.start(person, slot, connection?.receiver);
@@ -235,6 +247,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 server.listen(Number(host.split(":")[1]), "127.0.0.1", () => {
+  api.start();
   console.log("http://" + host);
   const token = process.env.DISCORD_BOT_TOKEN;
   delete process.env.DISCORD_BOT_TOKEN;
@@ -250,8 +263,10 @@ server.listen(Number(host.split(":")[1]), "127.0.0.1", () => {
       });
   }
 });
-function shutdown() {
+async function shutdown() {
   leave();
+  server.close();
+  await api.close();
   client.destroy();
   process.exit();
 }

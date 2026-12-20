@@ -1,10 +1,10 @@
 {
   "name": "discordvoicebridge",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "",
   "main": "app.js",
   "scripts": {
-    "test": "npm run build && node --test test.js",
+    "test": "npm run build && node --test test.js audio-api.test.js",
     "start": "node --use-system-ca --env-file-if-exists=.env app.js",
     "demo": "node app.js --demo",
     "build": "cargo build --release"
@@ -14,8 +14,10 @@
   "type": "commonjs",
   "dependencies": {
     "@discordjs/voice": "^0.19.2",
+    "@ozymandiasthegreat/vad": "^2.0.7",
     "discord.js": "^14.28.1",
-    "opusscript": "^0.0.8"
+    "opusscript": "^0.0.8",
+    "ws": "^8.23.4"
   },
   "private": true,
   "devDependencies": {

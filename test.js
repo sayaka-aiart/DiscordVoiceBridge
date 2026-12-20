@@ -140,10 +140,16 @@ test(
       [1, 2, 3, 4, 5, 6, 7, 8],
     );
     await page.locator(".row select").first().selectOption("16");
-    await page.locator("input").first().check();
+    await page.locator(".obs").first().check();
     await page.getByText("読取待ち").waitFor();
     assert.equal(await page.locator(".row select").first().inputValue(), "16");
-    assert.equal(await page.locator("input").count(), 8);
+    assert.equal(await page.locator(".obs").count(), 8);
+    assert.equal(await page.locator(".ws").count(), 8);
+    await page.locator(".ws").nth(2).check();
+    await page.getByText("8 人 / OBS 1 本 / WS 1 本").waitFor();
+    await page.locator(".ws").first().check();
+    await page.getByText("8 人 / OBS 1 本 / WS 2 本").waitFor();
+    assert.equal(await page.locator(".obs").nth(2).isChecked(), false);
     const auto = page.locator(".auto").first();
     await page.locator(".db").first().getByText("-29 dBFS").waitFor();
     await auto.click();
@@ -156,7 +162,7 @@ test(
     assert.equal(await page.locator(".auto").nth(1).isDisabled(), true);
     assert.equal(await page.locator("#ports .used").innerText(), "16");
     for (const i of [1, 3]) {
-      await page.locator("input").nth(i).check();
+      await page.locator(".obs").nth(i).check();
       await page
         .locator("#ports .used")
         .nth(i === 1 ? 1 : 2)
@@ -177,14 +183,18 @@ test(
     await page.screenshot({ path: "target/mixer-mobile.png" });
     await page.setViewportSize({ width: 880, height: 875 });
     for (const i of [3, 1]) {
-      await page.locator("input").nth(i).uncheck();
+      await page.locator(".obs").nth(i).uncheck();
       await page
         .locator("#ports .used")
         .nth(i === 3 ? 2 : 1)
         .waitFor({ state: "detached" });
     }
-    await page.locator("input").first().uncheck();
-    await page.getByText("8 人 / 出力 0 本").waitFor();
+    await page.locator(".obs").first().uncheck();
+    await page.getByText("8 人 / OBS 0 本 / WS 2 本").waitFor();
+    await page.locator(".ws").first().uncheck();
+    await page.getByText("8 人 / OBS 0 本 / WS 1 本").waitFor();
+    await page.locator(".ws").nth(2).uncheck();
+    await page.getByText("8 人 / OBS 0 本 / WS 0 本").waitFor();
     await page.locator("#join").click();
     await page.locator(".row").first().waitFor({ state: "detached" });
     await page.setViewportSize({ width: 1150, height: 870 });
@@ -443,4 +453,59 @@ test("retain plain URL and both actions if Discord rejects a link button", async
   vc.emit("ready");
   await sleep(0);
   assert.deepEqual(attempts, [3, 2]);
+});
+
+test("one Discord subscription survives independent OBS and WS switches", async (t) => {
+  const stream = new PassThrough({ objectMode: true });
+  const encoder = new Opus(48000, 2, Opus.Application.AUDIO);
+  const errors = [];
+  let subscriptions = 0,
+    sent = 0,
+    closed = 0;
+  const receiver = {
+    subscribe() {
+      subscriptions++;
+      return stream;
+    },
+  };
+  const routes = new Routes((e) => errors.push(e), {
+    open() {
+      return {
+        push(pcm) {
+          assert.equal(pcm.length, 3840);
+          sent++;
+        },
+        close() {
+          closed++;
+        },
+      };
+    },
+  });
+  t.after(() => {
+    routes.clear();
+    encoder.delete();
+  });
+  const person = { id: "345", name: "同時出力" };
+  const packet = encoder.encode(Buffer.alloc(3840), 960);
+  routes.startWS(person, receiver);
+  assert.equal(routes.active.get(person.id).slot, undefined);
+  routes.start(person, 14, receiver);
+  await until(() => routes.active.get(person.id)?.status === "読取待ち");
+  stream.write(packet);
+  assert.equal(sent, 1);
+  routes.stopWS(person.id);
+  stream.write(packet);
+  assert.equal(sent, 1);
+  assert.equal(routes.active.get(person.id).slot, 14);
+  routes.startWS(person, receiver);
+  routes.stopObs(person.id);
+  stream.write(packet);
+  assert.equal(sent, 2);
+  assert.equal(subscriptions, 1);
+  assert.equal(stream.destroyed, false);
+  routes.stopWS(person.id);
+  assert.equal(stream.destroyed, true);
+  assert.equal(closed, 2);
+  assert.equal(routes.active.size, 0);
+  assert.deepEqual(errors, []);
 });

@@ -65,17 +65,17 @@ figure p{margin:2px 0;font-weight:600}
 <a class="jump" href="#create"><span>02</span>アプリの作成</a>
 <a class="jump" href="#token"><span>03</span>トークンの取得</a>
 <a class="jump" href="#invite"><span>04</span>サーバーへの招待</a>
-<a class="jump" href="#obs"><span>05</span>通話とOBSの設定</a>
+<a class="jump" href="#obs"><span>05</span>OBSと外部連携</a>
 <a class="jump" href="#help"><span>06</span>困ったとき</a>
 <button class="print" onclick="window.print()">印刷・PDF に保存</button>
-<span class="version">Windows x64　/　v1.0.1</span></div></nav>
+<span class="version">Windows x64　/　v1.1.0</span></div></nav>
 <article><header><small>DISCORD VOICE BRIDGE　 /　取扱説明書</small><h1>初回設定ガイド</h1>
 <p>Discordの声を、ひとりずつOBSへ。<br>まずはデモで音を確認してから、Botを作って通話に招待しましょう。</p>
 <svg class="routes" viewBox="0 0 256 150" aria-hidden="true"><g transform="translate(0 26)"><path d="M0 0H168m-6 -5l6 5-6 5" stroke="#aca99d" stroke-width="1.5" fill="none"/><rect x="9" y="-3" width="5" height="6" rx="2.5" fill="#ed581e"/><rect x="18" y="-6" width="5" height="12" rx="2.5" fill="#ed581e"/><rect x="27" y="-12" width="5" height="24" rx="2.5" fill="#ed581e"/><rect x="36" y="-5" width="5" height="10" rx="2.5" fill="#ed581e"/><rect x="45" y="-9" width="5" height="18" rx="2.5" fill="#ed581e"/><rect x="54" y="-15" width="5" height="30" rx="2.5" fill="#ed581e"/><rect x="63" y="-8" width="5" height="16" rx="2.5" fill="#ed581e"/><rect x="72" y="-4" width="5" height="8" rx="2.5" fill="#ed581e"/><rect x="81" y="-5" width="5" height="10" rx="2.5" fill="#ed581e"/><rect x="90" y="-7" width="5" height="14" rx="2.5" fill="#ed581e"/><rect x="99" y="-3" width="5" height="6" rx="2.5" fill="#ed581e"/><rect x="108" y="-8" width="5" height="16" rx="2.5" fill="#ed581e"/><rect x="117" y="-5" width="5" height="10" rx="2.5" fill="#ed581e"/><rect x="126" y="-3" width="5" height="6" rx="2.5" fill="#ed581e"/><rect x="135" y="-2" width="5" height="4" rx="2.5" fill="#ed581e"/><rect x="179" y="-17" width="73" height="34" rx="3" fill="#242520"/><circle cx="192" cy="0" r="3" fill="#ff682e"/><text x="202" y="5" font-family="Consolas,monospace" font-size="14" fill="#fffdf6">CH 01</text></g><g transform="translate(0 74)"><path d="M0 0H168m-6 -5l6 5-6 5" stroke="#aca99d" stroke-width="1.5" fill="none"/><rect x="9" y="-2" width="5" height="4" rx="2.5" fill="#292b27"/><rect x="18" y="-4" width="5" height="8" rx="2.5" fill="#292b27"/><rect x="27" y="-2" width="5" height="4" rx="2.5" fill="#292b27"/><rect x="36" y="-3" width="5" height="6" rx="2.5" fill="#292b27"/><rect x="45" y="-7" width="5" height="14" rx="2.5" fill="#292b27"/><rect x="54" y="-4" width="5" height="8" rx="2.5" fill="#292b27"/><rect x="63" y="-8" width="5" height="16" rx="2.5" fill="#292b27"/><rect x="72" y="-13" width="5" height="26" rx="2.5" fill="#292b27"/><rect x="81" y="-7" width="5" height="14" rx="2.5" fill="#292b27"/><rect x="90" y="-15" width="5" height="30" rx="2.5" fill="#292b27"/><rect x="99" y="-9" width="5" height="18" rx="2.5" fill="#292b27"/><rect x="108" y="-6" width="5" height="12" rx="2.5" fill="#292b27"/><rect x="117" y="-3" width="5" height="6" rx="2.5" fill="#292b27"/><rect x="126" y="-6" width="5" height="12" rx="2.5" fill="#292b27"/><rect x="135" y="-2" width="5" height="4" rx="2.5" fill="#292b27"/><rect x="179" y="-17" width="73" height="34" rx="3" fill="#242520"/><circle cx="192" cy="0" r="3" fill="#ff682e"/><text x="202" y="5" font-family="Consolas,monospace" font-size="14" fill="#fffdf6">CH 02</text></g><g transform="translate(0 122)"><path d="M0 0H168m-6 -5l6 5-6 5" stroke="#aca99d" stroke-width="1.5" fill="none"/><rect x="9" y="-3" width="5" height="6" rx="2.5" fill="#ed581e"/><rect x="18" y="-7" width="5" height="14" rx="2.5" fill="#ed581e"/><rect x="27" y="-5" width="5" height="10" rx="2.5" fill="#ed581e"/><rect x="36" y="-9" width="5" height="18" rx="2.5" fill="#ed581e"/><rect x="45" y="-12" width="5" height="24" rx="2.5" fill="#ed581e"/><rect x="54" y="-16" width="5" height="32" rx="2.5" fill="#ed581e"/><rect x="63" y="-11" width="5" height="22" rx="2.5" fill="#ed581e"/><rect x="72" y="-9" width="5" height="18" rx="2.5" fill="#ed581e"/><rect x="81" y="-13" width="5" height="26" rx="2.5" fill="#ed581e"/><rect x="90" y="-5" width="5" height="10" rx="2.5" fill="#ed581e"/><rect x="99" y="-4" width="5" height="8" rx="2.5" fill="#ed581e"/><rect x="108" y="-6" width="5" height="12" rx="2.5" fill="#ed581e"/><rect x="117" y="-9" width="5" height="18" rx="2.5" fill="#ed581e"/><rect x="126" y="-5" width="5" height="10" rx="2.5" fill="#ed581e"/><rect x="135" y="-3" width="5" height="6" rx="2.5" fill="#ed581e"/><rect x="179" y="-17" width="73" height="34" rx="3" fill="#242520"/><circle cx="192" cy="0" r="3" fill="#ff682e"/><text x="202" y="5" font-family="Consolas,monospace" font-size="14" fill="#fffdf6">CH 03</text></g></svg></header>
 <section id="open"><h2><span>01</span>ZIPを展開して試す</h2>
 <figure><div><strong>DEMO</strong><p>デモを試す</p>トークンなしで音を確認</div><div><strong>DISCORD</strong><p>Bot を起動</p>設定済みのBotで通話に参加</div></figure><ol><li>Windows 10 / 11 の64ビット版で、ZIPを右クリックし「すべて展開」を選びます。書き込み可能な場所に置いてください。</li>
 <li>展開先の <code>DiscordVoiceBridge.exe</code> を開きます。隣の <code>app</code> フォルダーとこの説明書は一緒に置いてください。Node.js、Rust、npmのインストールやビルドは不要です。起動画面はWindowsの.NET Framework 4.8を利用します。</li>
-<li>トークンを空欄にしたまま「デモを試す」をクリックします。ブラウザで「テストルーム」を選び「参加する」を押すと、テスト音が8件並びます。配信や録画を停止し、小音量で1人だけチェックしてメーターを確認します。OBSの受け方は<a href="#obs">手順05</a>を参照してください。</li>
+<li>トークンを空欄にしたまま「デモを試す」をクリックします。ブラウザで「テストルーム」を選び「参加する」を押すと、テスト音が8件並びます。配信や録画を停止し、小音量で1人だけ「OBS」をチェックしてメーターを確認します。OBSの受け方は<a href="#obs">手順05</a>を参照してください。</li>
 <li>デモを終えるには、タスクバーの通知領域（隠れている場合は「∧」）で Discord Voice Bridge を右クリックし「起動ウィンドウ」→「停止」。ブラウザを閉じるだけでは動作が続きます。</li></ol>
 <p>Discordと接続するときはインターネット接続、Discordアカウント、Botを招待できるサーバーが必要です。権限がなければ管理者に手順04の招待リンクを渡します。トークンは渡しません。</p><a class="next" href="#create">02　アプリの作成　→</a></section>
 <section id="create"><h2><span>02</span>Discordで専用アプリを作る</h2><div class="path">開発者ポータル<i>›</i>アプリケーション<i>›</i><strong>新しいアプリケーション</strong></div>
@@ -103,14 +103,21 @@ figure p{margin:2px 0;font-weight:600}
 <tr><td>チャンネルを表示</td><td>View Channels</td><td>参加先の一覧を取得</td></tr><tr><td>接続</td><td>Connect</td><td>音声チャンネルに入る</td></tr><tr><td>メッセージを送る</td><td>Send Messages</td><td>参加時の案内とボタンを投稿</td></tr></table>
 <ol start="5"><li>上の「インストールリンク」に戻り「コピー」を押します。コピーしたURLをブラウザの新しいタブで開きます。ここでコピーするのは招待URLです。</li>
 <li>追加先を選ぶ画面ではサーバーへの追加を選び、対象サーバーを指定します。アプリ名・サーバー名・権限を確認して認証します。対象が表示されない場合は「サーバーの管理」権限を持つ方に招待を依頼してください。</li>
-<li>DiscordのサーバーにBotが追加されたことを確認します。限定チャンネルでは、カテゴリーやチャンネル個別の権限でも上記3項目が許可されているか確認します。</li></ol><a class="next" href="#obs">05　通話とOBSの設定　→</a></section>
-<section id="obs"><h2><span>05</span>通話からOBSへ送る</h2><div class="path">OBS<i>›</i>ソース<i>›</i>＋<i>›</i>ブイコラ 参加者<i>›</i><strong>枠</strong></div>
+<li>DiscordのサーバーにBotが追加されたことを確認します。限定チャンネルでは、カテゴリーやチャンネル個別の権限でも上記3項目が許可されているか確認します。</li></ol><a class="next" href="#obs">05　OBSと外部連携　→</a></section>
+<section id="obs"><h2><span>05</span>参加者ごとに出力を選ぶ</h2><div class="path">OBS<i>›</i>ソース<i>›</i>＋<i>›</i>ブイコラ 参加者<i>›</i><strong>枠</strong></div>
 <ol><li>自分が通常のボイスチャンネルに入り、そのチャット欄で <code>/join</code> を選んで送信します。PCの操作画面でチャンネルを選び「参加する」でも呼べます。</li>
 <li>Botが入ると、音声チャンネルのチャットに案内が出ます。「設定画面を開く」または <a href="http://127.0.0.1:47831">http://127.0.0.1:47831</a> をBotを起動したPCで開きます。ほかのPCで開くと、そのPC自身を参照します。</li>
-<li>参加者に利用目的を伝え、同意を得た人のニックネームとIDを確認します。1〜16の空き枠を選び、チェックを入れます。Botの参加だけで誰かの声が自動的に出力されることはありません。</li>
+<li>参加者に利用目的を伝え、同意を得た人のニックネームとIDを確認します。OBSへ送る場合は1〜16の空き枠を選び、「OBS」にチェックを入れます。音声認識には<a href="#ws">WebSocket</a>を使います。Botの参加だけで誰かの声が自動的に出力されることはありません。</li>
 <li>OBSで使う場合は同じPCに別途「ブイコラ」OBSプラグインが必要です。OBSの「ソース」→「＋」→「ブイコラ 参加者」で、人数分をそれぞれ新規作成します。区別しやすい名前を付け、プロパティの「枠」で同じ番号を選び、目のアイコンをオンにします。映像は出ません。</li>
 <li>「読取中」とOBSの音声ミキサーの動きを確認します。デスクトップ音声にDiscordの再生音が重複していないかも確認します。メーターはOBSに渡す前のピーク値です。「自動調整 OFF」を押してオンにした人だけ声の平均レベルを約 −20 dBFS に近づけます。補正範囲は±12 dBです。</li>
-<li>個別に止めるにはチェックを外します。「Botを退出」か <code>/leave</code> は全員の出力を止めます。Bot自体を終了するには通知領域のアイコンを右クリックし「終了」を選びます。</li></ol><a class="next" href="#help">06　困ったとき　→</a></section>
+<li>片方だけ止めるには、その出力のチェックを外します。「Botを退出」か <code>/leave</code> は全員の出力を止めます。Bot自体を終了するには通知領域のアイコンを右クリックし「終了」を選びます。</li></ol>
+<h3 id="ws">音声認識アプリへ送る</h3>
+<p>参加者の「WebSocket」をオンにします。OBSと同時にも、WebSocket単独でも使えます。単独ならOBSの枠やプラグインは不要です。接続先はミキサーの「URLをコピー」で取得できます。</p>
+<aside>同じPC上のアプリはパスワードなしで受信できます。文字起こしなどの用途を説明し、同意を得た人だけを選んでください。</aside>
+<p>受信テストは、展開したフォルダーでPowerShellを開き、次のコマンドを実行します。テスト音のピーク値が表示されたら成功です。Ctrl+Cで受信を止めます。</p>
+<p><code style="overflow-wrap:anywhere">.\app\node.exe .\examples\receive.js --continuous</code></p>
+<p>実際の会話では末尾の <code>--continuous</code> を外すと、声を検出した区間だけが届きます。発話直前の最大0.2秒も含みます。音声は16 kHzのモノラルです。認識モデルは別途用意してください。接続仕様は展開先の「API.md」にあります。</p>
+<a class="next" href="#help">06　困ったとき　→</a></section>
 <section id="help"><h2><span>06</span>困ったとき</h2><dl>
 <dt>起動しない、またはすぐ止まる</dt><dd>ZIPの中から直接開いていないか、appフォルダーが揃っているか、開発版や別のアプリがポート47831を使っていないかを確認します。実行ファイルは未署名です。配布元とハッシュが確認できないファイルは実行しないでください。</dd>
 <dt>ログイン失敗と表示される</dt><dd>トレイの「起動ウィンドウ」→「停止」で戻り、Botのトークンとネット接続を確認します。再発行済みなら最新の値を使います。</dd>

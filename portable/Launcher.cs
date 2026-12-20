@@ -8,7 +8,7 @@ using System.Security.Cryptography;
 using System.Reflection;
 
 [assembly: AssemblyTitle("Discord Voice Bridge")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 sealed class Launcher : Form {
     static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string Data = Path.Combine(Root,"token.dpapi");
@@ -61,7 +61,7 @@ sealed class Launcher : Form {
                 g.DrawString("16 CH   /   AUDIO MIXER",detail,brush,96,54);
                 g.FillRectangle(brush,0,91,524,3);
                 g.FillRectangle(brush,429,30,67,28);
-                using(var paper=new SolidBrush(Artwork.Paper))g.DrawString("v1.0.1",detail,paper,439,36);
+                using(var paper=new SolidBrush(Artwork.Paper))g.DrawString("v1.1.0",detail,paper,439,36);
             }
         };
         Place(mast,0,0,524,94);
